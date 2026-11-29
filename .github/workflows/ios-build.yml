@@ -175,6 +175,19 @@ jobs:
           bash iosApp/Scripts/package-simulator.sh iosApp/build/jvm-real-api \
             release-ios/Kototoro-ios-simulator.app.zip 2>&1 | tee ci-diagnostics/simulator-build.log
 
+      - name: Stage the Studio APK repository
+        run: |
+          set -euo pipefail
+          python3 iosApp/Scripts/stage-studio-repository.py \
+            iosApp/build/jvm-real-api/lib "$KOTOTORO_JVM_BOOT_JDK" "$ANDROID_HOME" iosApp/build/studio-repository
+          nohup python3 -m http.server 8766 --bind 127.0.0.1 \
+            --directory iosApp/build/studio-repository > ci-diagnostics/studio-server.log 2>&1 &
+          for attempt in {1..20}; do
+            if curl --silent --fail http://127.0.0.1:8766/v1/index.min.json > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+
       - name: Boot and launch the packaged simulator app
         env:
           SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
@@ -195,7 +208,7 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild test -project iosApp/Kototoro.xcodeproj -scheme Kototoro \
-            -configuration Debug -sdk iphonesimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -derivedDataPath iosApp/build/SimulatorRelease \
             -resultBundlePath ci-diagnostics/phase2-runtime.xcresult \
             -parallel-testing-enabled NO -testLanguage zh-Hans -testRegion CN \
@@ -204,6 +217,22 @@ jobs:
             KOTOTORO_JVM=1 "KOTOTORO_JVM_DIRECTORY=$GITHUB_WORKSPACE/iosApp/build/jvm-real-api" \
             "KOTOTORO_JVM_LDFLAGS=$GITHUB_WORKSPACE/iosApp/build/jvm-real-api/libkototoro-jvm.a -lz -liconv -framework Security -framework SystemConfiguration" \
             2>&1 | tee ci-diagnostics/phase2-runtime.log
+
+      - name: Test repository installation, update and offline reader in the release app
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -euo pipefail
+          xcodebuild test -project iosApp/Kototoro.xcodeproj -scheme Kototoro \
+            -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath iosApp/build/SimulatorRelease \
+            -resultBundlePath ci-diagnostics/studio-product-flow.xcresult \
+            -parallel-testing-enabled NO -testLanguage zh-Hans -testRegion CN \
+            -only-testing:KototoroUITests/SourceRuntimeTests/testStudioRepositoryInstallUpdateAndOfflineReader \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            KOTOTORO_JVM=1 "KOTOTORO_JVM_DIRECTORY=$GITHUB_WORKSPACE/iosApp/build/jvm-real-api" \
+            "KOTOTORO_JVM_LDFLAGS=$GITHUB_WORKSPACE/iosApp/build/jvm-real-api/libkototoro-jvm.a -lz -liconv -framework Security -framework SystemConfiguration" \
+            2>&1 | tee ci-diagnostics/studio-product-flow.log
 
       - name: Reset simulator before the offline fixture
         env:

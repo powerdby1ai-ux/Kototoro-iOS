@@ -1,6 +1,104 @@
 import XCTest
 
 final class SourceRuntimeTests: XCTestCase {
+    /// Installs two generated Android APKs through the same repository and app used by the release archive.
+    @MainActor
+    func testStudioRepositoryInstallUpdateAndOfflineReader() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-space.enabled", "YES", "-space.kind", "MANGA"]
+        app.launch()
+        app.mainTab("浏览").tap()
+        XCTAssertTrue(app.staticTexts["sources.extensionRuntime"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["source.LOCAL"].waitForExistence(timeout: 90))
+
+        func install(_ version: Int) {
+            let url = "http://127.0.0.1:8766/v\(version)/index.min.json"
+            let encoded = url.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
+            app.open(URL(string: "kototoro://add-repo?url=\(encoded)&kind=MIHON")!)
+            let tabs = app.segmentedControls["repository.tabs"]
+            XCTAssertTrue(tabs.waitForExistence(timeout: 30), app.debugDescription)
+            let status = app.staticTexts["repository.status"]
+            let error = app.descendants(matching: .any)["repository.error"]
+            let imported = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                status.exists && status.label.contains("已添加") || error.exists
+            }, object: nil)
+            wait(for: [imported], timeout: 90)
+            XCTAssertFalse(error.exists, app.debugDescription)
+            tabs.buttons["仓库"].tap()
+            let search = app.pageSearchField()
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
+            search.tap()
+            search.typeText("v\(version)\n")
+            let repository = app.buttons["repository.row.MIHON.\(url)"]
+            XCTAssertTrue(repository.waitForExistence(timeout: 30), app.debugDescription)
+            repository.tap()
+            let extensionSearch = app.searchFields["搜索此仓库的扩展"]
+            for _ in 0..<3 where !extensionSearch.exists { app.collectionViews.firstMatch.swipeDown() }
+            XCTAssertTrue(extensionSearch.waitForExistence(timeout: 10))
+            extensionSearch.tap()
+            extensionSearch.typeText("demo.desktop.library\n")
+            let button = app.buttons["extension.install.demo.desktop.library"]
+            XCTAssertTrue(button.waitForExistence(timeout: 30), app.debugDescription)
+            button.tap()
+            let reinstall = app.buttons["重新安装"]
+            if reinstall.waitForExistence(timeout: 3) { reinstall.tap() }
+            let completed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                status.exists && status.label.contains("已安装") || error.exists
+            }, object: nil)
+            wait(for: [completed], timeout: 300)
+            XCTAssertFalse(error.exists, app.debugDescription)
+            XCTAssertTrue(status.label.contains("已安装"))
+        }
+
+        install(1)
+        app.terminate()
+        app.launch()
+        app.mainTab("浏览").tap()
+        let source = app.buttons["source.MIHON_9007199254740881"]
+        XCTAssertTrue(source.waitForExistence(timeout: 90), app.debugDescription)
+        source.tap()
+        let search = app.pageSearchField()
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("Studio\n")
+        let work = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "source.content.", "Studio")
+        ).firstMatch
+        XCTAssertTrue(work.waitForExistence(timeout: 60), app.debugDescription)
+        work.tap()
+        let chapter = chapterButton(in: app)
+        XCTAssertTrue(chapter.waitForExistence(timeout: 60), app.debugDescription)
+        chapter.tap()
+        XCTAssertTrue(app.images["reader.image"].waitForExistence(timeout: 60), app.debugDescription)
+        let progress = app.sliders["reader.progress"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 10))
+        progress.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertEqual(app.staticTexts["reader.currentPage"].value as? String, "2")
+        app.buttons["reader.more"].tap()
+        app.segmentedControls.buttons["快捷"].tap()
+        app.buttons["下载本章"].tap()
+        XCTAssertTrue(app.staticTexts["本章已下载，可离线阅读"].waitForExistence(timeout: 60), app.debugDescription)
+        app.buttons["reader.panel.close"].tap()
+        app.terminate()
+        app.launch()
+        app.mainTab("浏览").tap()
+        XCTAssertTrue(source.waitForExistence(timeout: 90))
+        source.tap()
+        XCTAssertTrue(work.waitForExistence(timeout: 30))
+        work.tap()
+        XCTAssertTrue(chapterButton(in: app).waitForExistence(timeout: 30))
+        app.detailsReadButton().tap()
+        XCTAssertTrue(app.images["reader.image"].waitForExistence(timeout: 60))
+        XCTAssertEqual(app.staticTexts["reader.currentPage"].value as? String, "2")
+        app.readerBackButton.tap()
+        install(2)
+        app.terminate()
+        app.launch()
+        app.mainTab("浏览").tap()
+        XCTAssertTrue(source.waitForExistence(timeout: 90), app.debugDescription)
+    }
+
     /// CI gate for the native app, embedded Zero VM, source call and offline reader.
     /// The fixture is bundled with the simulator preview profile and makes no network requests.
     @MainActor
