@@ -206,10 +206,13 @@ final class ReaderHitchMetrics: NSObject, MXMetricManagerSubscriber, @unchecked 
     }
 
     func didReceive(_ payloads: [MXDiagnosticPayload]) {
+        var events = UserDefaults.standard.stringArray(forKey: "runtime.diagnostics.events") ?? []
+        let minute = Int(Date().timeIntervalSince1970) / 60
         for payload in payloads {
-            if let count = payload.crashDiagnostics?.count, count > 0 { RuntimeDiagnostics.record(.crash, code: count) }
-            if let count = payload.hangDiagnostics?.count, count > 0 { RuntimeDiagnostics.record(.hang, code: count) }
+            if let count = payload.crashDiagnostics?.count, count > 0 { events.append("\(minute) crash \(count)") }
+            if let count = payload.hangDiagnostics?.count, count > 0 { events.append("\(minute) hang \(count)") }
         }
+        UserDefaults.standard.set(Array(events.suffix(24)), forKey: "runtime.diagnostics.events")
     }
 }
 

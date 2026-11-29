@@ -142,6 +142,7 @@ jobs:
         run: python3 iosApp/Scripts/build-jvm-preview.py
 
       - name: Stage extension runtime profile
+        id: stage-runtime
         # Release IPAs ship no sample extensions, so do not depend on their third-party release assets.
         run: python3 iosApp/Scripts/stage-mihon-preview.py --runtime-only
 
@@ -293,17 +294,21 @@ jobs:
           retention-days: 7
 
       - name: Free simulator build products
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         run: rm -rf iosApp/build/SimulatorRelease iosApp/build/SimulatorFixture
 
       - name: Free simulator OpenJDK build tree
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         run: |
           rm -rf "$IOS_DIR"/jvm-work/kototoro-openjdk/mobile-*/build/iossim-aarch64-zero-release
           df -h "$GITHUB_WORKSPACE"
 
       - name: Build OpenJDK Mobile (device)
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         run: python3 iosApp/Scripts/build-jvm-preview.py --platform iphoneos --profile "$IOS_DIR/jvm-real-api"
 
       - name: Archive unsigned IPA with embedded JVM
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         env:
           MARKETING: ${{ steps.version.outputs.marketing }}
           BUILD_NUMBER: ${{ steps.version.outputs.build }}
@@ -311,11 +316,13 @@ jobs:
         run: iosApp/Scripts/package-ipa.sh --jvm "$MARKETING" "$BUILD_NUMBER"
 
       - name: Verify bundled JVM host startup
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         run: |
           python3 iosApp/Scripts/probe-jvm-preview.py --startup-only \
             --runtime "$IOS_DIR/Kototoro-Release-ios-jvm.xcarchive/Products/Applications/Kototoro.app/jvm"
 
       - name: Exercise compiled release libraries on the runner JVM
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/komga.apk" https://raw.githubusercontent.com/taizaki69/Kami/a479806ba81c71845ba0a154a096bf47736b7393/Tests/corpus/measurement/komga.apk
           packages=("$IOS_DIR"/release-ios/*.ipa)
@@ -323,6 +330,7 @@ jobs:
           python3 iosApp/Scripts/test-packaged-extensions.py "${packages[0]}" "$RUNNER_TEMP/komga.apk" --jdk "$JAVA_HOME"
 
       - name: Collect IPA
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         env:
           MARKETING: ${{ steps.version.outputs.marketing }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
@@ -341,6 +349,7 @@ jobs:
           ls -l release-ios
 
       - name: Upload iOS package
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         uses: actions/upload-artifact@v6
         with:
           name: kototoro-ios-${{ inputs.channel }}-${{ github.run_id }}
@@ -350,6 +359,7 @@ jobs:
           retention-days: 14
 
       - name: Check simulator JNI and Apple shims
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         run: |
           set -euo pipefail
           udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; groups=json.load(sys.stdin)["devices"]; print(next((d["udid"] for runtime,ds in groups.items() if ".iOS-" in runtime for d in ds if d["name"].startswith("iPhone")), ""))')
