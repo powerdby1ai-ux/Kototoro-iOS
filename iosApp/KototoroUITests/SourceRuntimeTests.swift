@@ -26,6 +26,11 @@ final class SourceRuntimeTests: XCTestCase {
         search.typeText("Asura Scans\n")
         XCTAssertTrue(app.buttons["extension.details.MIHON:eu.kanade.tachiyomi.extension.en.asurascans"]
             .waitForExistence(timeout: 30), app.debugDescription)
+        search.tap()
+        search.buttons.firstMatch.tap()
+        search.typeText("mh1234\n")
+        XCTAssertFalse(app.buttons["extension.details.MIHON:eu.kanade.tachiyomi.extension.zh.mh1234"]
+            .waitForExistence(timeout: 3), app.debugDescription)
     }
 
     /// Installs two generated Android APKs through the same repository and app used by the release archive.

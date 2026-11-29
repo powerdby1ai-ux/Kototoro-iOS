@@ -11,14 +11,6 @@ final class RepositoryLinkTests: XCTestCase {
                        "/docs/")
     }
 
-    func testEnglishSourceLanguageDoesNotDependOnOriginalWorkLanguage() {
-        XCTAssertTrue(SourceLanguage.isEnglish("en"))
-        XCTAssertTrue(SourceLanguage.isEnglish("en-US"))
-        XCTAssertFalse(SourceLanguage.isEnglish("ko"))
-        XCTAssertFalse(SourceLanguage.isEnglish("ja"))
-        XCTAssertFalse(SourceLanguage.isEnglish("all"))
-    }
-
     func testSupportedHubLinksPreserveEncodedRepositoryAddress() throws {
         let addresses = [
             "MIHON": "https://github.com/keiyoushi/extensions/raw/repo/index.pb",
