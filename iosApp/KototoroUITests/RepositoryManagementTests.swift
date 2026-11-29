@@ -4,6 +4,7 @@ final class RepositoryManagementTests: XCTestCase {
     @MainActor
     func testNativeRepositoryFlowSearchFiltersAndExtensionDetails() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-sources.englishOnly", "NO"]
         app.launch()
         app.tabBars.buttons["浏览"].tap()
         XCTAssertTrue(app.buttons["sources.repositories"].waitForExistence(timeout: 30))
@@ -131,6 +132,7 @@ final class RepositoryManagementTests: XCTestCase {
     @MainActor
     func testFiltersPersistAcrossNavigationRelaunchAndReset() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-sources.englishOnly", "NO"]
         app.launch()
         openRepositories(app)
         clearFilters(app)

@@ -13,6 +13,7 @@ struct SuggestionsView: View {
     @AppStorage("suggestions_preferred_sources") private var preferredSources = ""
     @AppStorage("suggestions_excluded_sources") private var excludedSources = ""
     @AppStorage("sources.showAdult") private var showAdult = false
+    @AppStorage(SourceLanguage.englishOnlyKey) private var englishOnly = true
     @AppStorage(ContentSpace.key) private var space = ""
     @AppStorage(ContentSpace.enabledKey) private var spacesEnabled = true
     @AppStorage("suggestions.kind") private var pageKind = ""
@@ -31,7 +32,8 @@ struct SuggestionsView: View {
     @State private var direction = "ALL"
 
     private var candidates: [IosSource] {
-        sources.sources.filter { $0.kind != "local" && sources.isEnabled($0) }
+        sources.sources.filter { $0.kind != "local" && sources.isEnabled($0) &&
+            SourceLanguage.admits($0, englishOnly: englishOnly) }
     }
     private var settings: IosSuggestionSettings {
         IosSuggestionSettings(excludeNsfw: !showAdult || excludeAdult, preferredTags: preferredTags,

@@ -560,6 +560,13 @@ struct TrackingItemPreview: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }.accessibilityIdentifier("tracking.chosenWork")
+                if sources.runtime != nil {
+                    Button(target.mediaKind == "VIDEO" ? "In App ansehen" : "In App lesen",
+                           systemImage: target.mediaKind == "VIDEO" ? "play.fill" : "book.fill") {
+                        openingWork = true
+                    }
+                    .accessibilityIdentifier("tracking.openWork")
+                }
                 Button {
                     Task { await bind(target) }
                 } label: {

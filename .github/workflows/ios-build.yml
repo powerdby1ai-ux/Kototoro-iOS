@@ -214,6 +214,9 @@ jobs:
             -resultBundlePath ci-diagnostics/phase2-runtime.xcresult \
             -parallel-testing-enabled NO -testLanguage zh-Hans -testRegion CN \
             -only-testing:KototoroUITests/SourceRuntimeTests/testPackagedExtensionRuntimeStartsWithoutLinkageErrors \
+            -only-testing:KototoroUITests/SourceRuntimeTests/testKeiyoushiWebsiteImportsEnglishCatalog \
+            -only-testing:KototoroUITests/RepositoryLinkTests \
+            -only-testing:KototoroUITests/ProductFlowTests/testContentPreferencesAreControlledFromSettings \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             KOTOTORO_JVM=1 "KOTOTORO_JVM_DIRECTORY=$GITHUB_WORKSPACE/iosApp/build/jvm-real-api" \
             "KOTOTORO_JVM_LDFLAGS=$GITHUB_WORKSPACE/iosApp/build/jvm-real-api/libkototoro-jvm.a -lz -liconv -framework Security -framework SystemConfiguration" \

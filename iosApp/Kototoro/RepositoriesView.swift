@@ -19,6 +19,7 @@ struct RepositoriesView: View {
     @AppStorage("extensions.filter.ecosystem") private var ecosystem = ""
     @AppStorage("extensions.filter.scope") private var scope = ExtensionScope.all
     @AppStorage("sources.showAdult") private var showAdult = false
+    @AppStorage(SourceLanguage.englishOnlyKey) private var englishOnly = true
     @State private var removingSite: IosSource?
     let incoming: String?
     /// Opens the add sheet with this repository kind preselected (the browse tab's "add site" entry uses TVBOX).
@@ -34,7 +35,12 @@ struct RepositoriesView: View {
         ExtensionFilter(query: query, ecosystem: ecosystem, languages: selectedLanguages,
                         scope: scope, showAdult: showAdult)
     }
-    private var visibleRows: [ExtensionSummary] { model.rows.filter(filter.matches) }
+    private var visibleRows: [ExtensionSummary] {
+        model.rows.filter { row in
+            (!englishOnly || row.installed != nil || row.languages.contains(where: SourceLanguage.isEnglish)) &&
+                filter.matches(row)
+        }
+    }
 
     var body: some View {
         List {
@@ -125,7 +131,6 @@ struct RepositoriesView: View {
                             Text("全部生态").tag("")
                             ForEach(ExtensionEcosystem.allCases) { Text($0.title).tag($0.rawValue) }
                         }
-                        Toggle("显示成人内容", isOn: $showAdult)
                         if hasFilters {
                             Button("清除筛选") { resetFilter() }
                                 .accessibilityIdentifier("extension.filters.reset")
@@ -187,11 +192,16 @@ struct RepositoriesView: View {
         }
     }
 
-    private var hasFilters: Bool { !ecosystem.isEmpty || !selectedLanguages.isEmpty || scope != .all }
-    private var selectedLanguages: Set<String> {
+    private var hasFilters: Bool { !ecosystem.isEmpty || !storedLanguageSelection.isEmpty || scope != .all }
+    private var storedLanguageSelection: Set<String> {
         (try? JSONDecoder().decode(Set<String>.self, from: storedLanguages)) ?? []
     }
+    private var selectedLanguages: Set<String> {
+        if englishOnly { return ["en"] }
+        return storedLanguageSelection
+    }
     private func setLanguages(_ codes: Set<String>) {
+        englishOnly = false
         if let data = try? JSONEncoder().encode(codes.sorted()) { storedLanguages = data }
     }
     private var selectedLanguageTitles: [String] {
@@ -221,7 +231,7 @@ struct RepositoriesView: View {
         query = ""
         ecosystem = ""
         scope = .all
-        setLanguages([])
+        if let data = try? JSONEncoder().encode([String]()) { storedLanguages = data }
     }
 
     private struct PartitionedRows {
@@ -339,6 +349,7 @@ struct RepositoriesView: View {
         let titles = Dictionary(model.rows.filter { $0.installed != nil }.map { ($0.packageName, $0.title) },
                                 uniquingKeysWith: { first, _ in first })
         let visible = sources.sources.filter { source in
+            if !SourceLanguage.admits(source, englishOnly: englishOnly) { return false }
             let key = SourceFilterOption.ecosystemKey(source)
             let languageMatches = selectedLanguages.isEmpty || source.kind == "video" ||
                 selectedLanguages.contains { SourceLanguage.code(of: $0) == SourceLanguage.code(of: source.locale) } ||
@@ -662,6 +673,13 @@ private struct AddRepositoryView: View {
                 }
                 if model.error != nil || model.busy { Section { RepositoryStatusView(model: model) } }
                 Section {
+                    Button("Keiyoushi-Katalog verwenden", systemImage: "books.vertical") {
+                        address = RepositoryLink.keiyoushiIndex.absoluteString
+                        kind = "MIHON"
+                    }
+                    .accessibilityIdentifier("repository.keiyoushi")
+                }
+                Section {
                     Link("在 Repo Hub 查找仓库", destination: URL(string: "https://skepsun.github.io/kototoro-repo-hub/")!)
                 }
             }.navigationTitle("添加仓库").navigationBarTitleDisplayMode(.inline)
@@ -688,6 +706,7 @@ private struct RepositoryDetailsView: View {
     @State private var query = ""
     @State private var selection: ExtensionSelection?
     @AppStorage("sources.showAdult") private var showAdult = false
+    @AppStorage(SourceLanguage.englishOnlyKey) private var englishOnly = true
     private var repositoryID: String { RepositoriesModel.key(repository) }
     var body: some View {
         List {
@@ -713,10 +732,14 @@ private struct RepositoryDetailsView: View {
                 }
             }
             if model.isRefreshing { ProgressView("正在刷新仓库…") }
-            let filter = ExtensionFilter(query: query, showAdult: showAdult)
-            let rows = (model.repositoryRows[repositoryID] ?? []).filter(filter.matches)
+            let filter = ExtensionFilter(query: query, languages: englishOnly ? ["en"] : [], showAdult: showAdult)
+            let rows = (model.repositoryRows[repositoryID] ?? []).filter { row in
+                (!englishOnly || row.installed != nil || row.languages.contains(where: SourceLanguage.isEnglish)) &&
+                    filter.matches(row)
+            }
             let hiddenAdult = showAdult ? 0 : (model.repositoryRows[repositoryID] ?? [])
-                .filter { $0.isAdult && $0.installed == nil && ExtensionFilter(query: query, showAdult: true).matches($0) }.count
+                .filter { $0.isAdult && $0.installed == nil &&
+                    ExtensionFilter(query: query, languages: englishOnly ? ["en"] : [], showAdult: true).matches($0) }.count
             Section {
                 ForEach(rows) { row in
                     ExtensionRow(row: row, model: model) {
@@ -727,14 +750,7 @@ private struct RepositoryDetailsView: View {
                 Text("扩展 · \(rows.count)")
             } footer: {
                 // Hidden adult extensions would otherwise make a repository look as if it had nothing to install.
-                if hiddenAdult > 0 {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("另有 \(hiddenAdult) 个成人内容扩展已隐藏。")
-                        Button("显示成人内容扩展") { showAdult = true }
-                            .font(.footnote.weight(.semibold))
-                            .accessibilityIdentifier("repository.showAdult")
-                    }
-                }
+                if hiddenAdult > 0 { Text("\(hiddenAdult) weitere 18+-Erweiterungen sind in den Einstellungen ausgeblendet.") }
             }
         }.navigationTitle(repository.title).navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "搜索此仓库的扩展")

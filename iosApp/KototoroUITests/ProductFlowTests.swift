@@ -2,6 +2,24 @@ import XCTest
 
 final class ProductFlowTests: XCTestCase {
     @MainActor
+    func testContentPreferencesAreControlledFromSettings() {
+        let app = XCUIApplication()
+        app.launch()
+        app.mainTab("设置").tap()
+        let english = app.switches["settings.englishOnly"]
+        let adult = app.switches["settings.showAdult"]
+        XCTAssertTrue(english.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(adult.exists)
+        if adult.value as? String == "1" { adult.tap() }
+        XCTAssertEqual(adult.value as? String, "0")
+        adult.tap()
+        XCTAssertEqual(adult.value as? String, "1")
+        adult.tap()
+        XCTAssertEqual(adult.value as? String, "0")
+        XCTAssertTrue(app.descendants(matching: .any)["settings.appearance"].exists)
+    }
+
+    @MainActor
     func testEnglishRecordsAndDownloadsAreLocalized() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-space.enabled", "NO"]
@@ -732,7 +750,9 @@ final class ProductFlowTests: XCTestCase {
         index: String = "https://raw.githubusercontent.com/LittleSurvival/copymanga-copy20/repo/index.min.json",
         repositoryQuery: String = "copymanga-copy20", kind: String = "MIHON", sourceTitle: String? = nil) throws {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launch()
+        let app = XCUIApplication()
+        app.launchArguments += ["-sources.englishOnly", "NO", "-sources.showAdult", "YES"]
+        app.launch()
         app.tabBars.buttons["浏览"].tap()
         guard app.buttons["source.MIHON_524579092615598717"].waitForExistence(timeout: 90) else {
             throw XCTSkip("Requires the real API JVM profile (online)")
@@ -759,8 +779,6 @@ final class ProductFlowTests: XCTestCase {
         XCTAssertTrue(extensionSearch.waitForExistence(timeout: 10))
         extensionSearch.tap(); extensionSearch.typeText(packageName + "\n")
         let install = app.buttons["extension.install.\(packageName)"]
-        let showAdult = app.buttons["repository.showAdult"]
-        if !install.waitForExistence(timeout: 5), showAdult.exists { showAdult.tap() }
         XCTAssertTrue(install.waitForExistence(timeout: 30), app.debugDescription)
         install.tap()
         let reinstall = app.buttons["重新安装"]
@@ -793,7 +811,9 @@ final class ProductFlowTests: XCTestCase {
     /// release (UMA). Each shows a readable name and installs from the repository page.
     @MainActor
     func testJarRepositoryShowsNameAndInstallsPlugin() throws {
-        let app = XCUIApplication(); app.launch()
+        let app = XCUIApplication()
+        app.launchArguments += ["-sources.englishOnly", "NO", "-sources.showAdult", "YES"]
+        app.launch()
         app.tabBars.buttons["浏览"].tap()
         let started = Date()
         guard app.buttons["source.MIHON_524579092615598717"].waitForExistence(timeout: 300) else {
@@ -829,9 +849,6 @@ final class ProductFlowTests: XCTestCase {
         XCTAssertTrue(repository.waitForExistence(timeout: 30), "\(index): \(app.debugDescription)")
         repository.tap()
         let install = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "extension.install.")).firstMatch
-        // Adult plugins (k-parsers-r) are hidden by default; the repository page offers to show them.
-        let showAdult = app.buttons["repository.showAdult"]
-        if !install.waitForExistence(timeout: 15), showAdult.exists { showAdult.tap() }
         XCTAssertTrue(install.waitForExistence(timeout: 30), "\(index) should be installable: \(app.debugDescription)")
         install.tap()
         let installStarted = Date()

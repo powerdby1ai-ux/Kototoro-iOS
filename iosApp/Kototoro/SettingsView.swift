@@ -7,6 +7,9 @@ struct SettingsView: View {
     @ObservedObject var library: LibraryModel
     let extensionUpdates: Int
     @AppStorage("community_enabled") private var communityEnabled = false
+    @AppStorage("appearance.mode") private var appearance = "system"
+    @AppStorage(SourceLanguage.englishOnlyKey) private var englishOnly = true
+    @AppStorage("sources.showAdult") private var showAdult = false
     @State private var showingCommunityIdentity = false
 
     var body: some View {
@@ -18,6 +21,12 @@ struct SettingsView: View {
                 // The tab already carries the count; the row repeats it with the system badge only.
                 .badge(extensionUpdates)
                 .accessibilityIdentifier("settings.extensions")
+            }
+            Section("Inhalte") {
+                Toggle("Nur englische Ausgaben", isOn: $englishOnly)
+                    .accessibilityIdentifier("settings.englishOnly")
+                Toggle("18+ anzeigen", isOn: $showAdult)
+                    .accessibilityIdentifier("settings.showAdult")
             }
             Section("阅读") {
                 NavigationLink { ReaderSettingsPage() } label: { Label("阅读器", systemImage: "book") }
@@ -32,6 +41,12 @@ struct SettingsView: View {
                 }
             }
             Section("外观") {
+                Picker("Darstellung", selection: $appearance) {
+                    Text("System").tag("system")
+                    Text("Hell").tag("light")
+                    Text("Dunkel").tag("dark")
+                }
+                .accessibilityIdentifier("settings.appearance")
                 NavigationLink { ContentSpaceSettingsPage() } label: {
                     Label("内容空间", systemImage: "square.stack.3d.up")
                 }

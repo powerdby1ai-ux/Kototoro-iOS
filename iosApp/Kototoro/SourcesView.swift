@@ -311,6 +311,7 @@ struct SourcesView: View {
     @ObservedObject var model: SourcesModel
     @State private var query = ""
     @AppStorage("sources.showAdult") private var showAdult = false
+    @AppStorage(SourceLanguage.englishOnlyKey) private var englishOnly = true
     @AppStorage("sources.layout") private var layout = SourceListLayout.list
     /// Content types hidden by the former display-menu toggles; migrated once into the content space.
     @AppStorage("sources.hiddenKinds") private var hiddenKinds = ""
@@ -341,11 +342,12 @@ struct SourcesView: View {
 
     /// Content types among the enabled sources, independent of the search text so the switch stays put.
     private var availableKinds: Set<String> {
-        let key = "\(model.revision)|\(showAdult)"
+        let key = "\(model.revision)|\(showAdult)|\(englishOnly)"
         if kindsCache.key == key { return kindsCache.kinds }
         var kinds = Set<String>()
         for source in model.sources {
-            if model.isEnabled(source) && (showAdult || !source.isAdult) {
+            if model.isEnabled(source) && (showAdult || !source.isAdult) &&
+                SourceLanguage.admits(source, englishOnly: englishOnly) {
                 kinds.insert(source.mediaKind)
             }
         }
@@ -369,6 +371,7 @@ struct SourcesView: View {
         let filtered = model.sources.filter { source in
             guard model.isEnabled(source) else { return false }
             if !showAdult && source.isAdult { return false }
+            if !SourceLanguage.admits(source, englishOnly: englishOnly) { return false }
             if let selectedKind, source.mediaKind != selectedKind { return false }
             if let custom, !custom.admits(source: source) { return false }
             let eco = SourceFilterOption.ecosystemKey(source)
@@ -739,7 +742,6 @@ struct SourcesView: View {
                     }
                 }
             }
-            Toggle("显示成人内容源", isOn: $showAdult)
             Toggle("仅显示本版本新来源", isOn: $newOnly).accessibilityIdentifier("sources.newOnly")
             if filtersActive {
                 Button("显示全部类型", systemImage: "arrow.counterclockwise") {

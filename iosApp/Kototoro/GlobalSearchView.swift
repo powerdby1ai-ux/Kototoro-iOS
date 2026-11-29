@@ -145,6 +145,7 @@ struct GlobalSearchView: View {
     @AppStorage("search.kinds") private var hiddenKinds = ""
     @AppStorage("search.pinnedOnly") private var pinnedOnly = false
     @AppStorage("sources.showAdult") private var showAdult = false
+    @AppStorage(SourceLanguage.englishOnlyKey) private var englishOnly = true
 
     private var recent: [String] { storedRecent.split(separator: "\n").map(String.init) }
 
@@ -157,7 +158,7 @@ struct GlobalSearchView: View {
         .task(id: "\(sources.isLoading)|\(sources.catalogRevision)|\(sources.runtime != nil)") {
             if onSelect != nil || autoSubmit, !sources.isLoading, model.submitted.isEmpty { submit(query) }
         }
-        .onChange(of: [hiddenKinds, String(pinnedOnly), String(showAdult)] + targets.map(\.name)) { _, _ in
+        .onChange(of: [hiddenKinds, String(pinnedOnly), String(showAdult), String(englishOnly)] + targets.map(\.name)) { _, _ in
             if !model.submitted.isEmpty { submit(model.submitted) }
         }
         .onChange(of: model.submitted) { _, _ in
@@ -218,6 +219,7 @@ struct GlobalSearchView: View {
         let custom = ContentSpace.activeCustom()
         let enabled = sources.sources.filter { source in
             sources.isEnabled(source) && (showAdult || !source.isAdult) &&
+                SourceLanguage.admits(source, englishOnly: englishOnly) &&
                 (selectionMediaKind.map { source.mediaKind == $0 } ?? !kinds.contains(source.mediaKind)) &&
                 (!pinnedOnly || sources.isPinned(source)) && (custom?.admits(source: source) ?? true)
         }
@@ -238,6 +240,10 @@ struct GlobalSearchView: View {
         func matches(_ item: IosSourceContent) -> Bool {
             (selectionMediaKind.map { item.mediaKind == $0 } ?? !kinds.contains(item.mediaKind)) &&
                 (showAdult || !item.isNsfw) &&
+                (showAdult || sources.source(named: item.sourceName)?.isAdult == false) &&
+                (!englishOnly || sources.source(named: item.sourceName).map {
+                    SourceLanguage.admits($0, englishOnly: true)
+                } == true) &&
                 (!pinnedOnly || pinned.contains(item.sourceName)) &&
                 (item.title.localizedCaseInsensitiveContains(value) ||
                     item.altTitles.contains { $0.localizedCaseInsensitiveContains(value) })
@@ -354,7 +360,7 @@ struct GlobalSearchView: View {
     }
 
     private func found(_ row: GlobalSearchModel.Row) -> [IosSourceContent] {
-        if case .done(let works) = row.status { works } else { [] }
+        if case .done(let works) = row.status { works.filter { showAdult || !$0.isNsfw } } else { [] }
     }
 
     private var totalFound: Int {
@@ -643,7 +649,6 @@ struct GlobalSearchView: View {
                 }
             }
             Toggle("仅搜索置顶来源", systemImage: "pin", isOn: $pinnedOnly)
-            Toggle("包含成人内容源", isOn: $showAdult)
         } label: {
             Label("筛选", systemImage: hiddenKinds.isEmpty && !pinnedOnly
                   ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")

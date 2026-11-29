@@ -1,6 +1,33 @@
 import XCTest
 
 final class SourceRuntimeTests: XCTestCase {
+    @MainActor
+    func testKeiyoushiWebsiteImportsEnglishCatalog() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        app.mainTab("浏览").tap()
+        XCTAssertTrue(app.staticTexts["sources.extensionRuntime"].waitForExistence(timeout: 60))
+        let website = "https://keiyoushi.github.io/"
+        let encoded = website.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
+        app.open(URL(string: "kototoro://add-repo?url=\(encoded)&kind=MIHON")!)
+        let tabs = app.segmentedControls["repository.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 30), app.debugDescription)
+        let status = app.staticTexts["repository.status"]
+        let error = app.descendants(matching: .any)["repository.error"]
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            status.exists && status.label.contains("Keiyoushi") || error.exists
+        }, object: nil)], timeout: 120)
+        XCTAssertFalse(error.exists, app.debugDescription)
+        tabs.buttons["扩展"].tap()
+        let search = app.pageSearchField()
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("Asura Scans\n")
+        XCTAssertTrue(app.buttons["extension.details.MIHON:eu.kanade.tachiyomi.extension.en.asurascans"]
+            .waitForExistence(timeout: 30), app.debugDescription)
+    }
+
     /// Installs two generated Android APKs through the same repository and app used by the release archive.
     @MainActor
     func testStudioRepositoryInstallUpdateAndOfflineReader() throws {

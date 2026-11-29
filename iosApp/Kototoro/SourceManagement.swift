@@ -3,10 +3,18 @@ import SwiftUI
 
 /// The user's languages for default source selection: multilingual extensions start with only these enabled.
 enum SourceLanguage {
+    static let englishOnlyKey = "sources.englishOnly"
     static let preferred: Set<String> = Set(Locale.preferredLanguages.prefix(3).compactMap { code(of: $0) })
+
+    static func isEnglish(_ locale: String) -> Bool { code(of: locale) == "en" }
+
+    static func admits(_ source: IosSource, englishOnly: Bool) -> Bool {
+        !englishOnly || source.kind == "local" || isEnglish(source.locale)
+    }
 
     /// Language-agnostic ("all"/"multi"/empty) and the user's own languages.
     static func isUserLanguage(_ locale: String) -> Bool {
+        if (UserDefaults.standard.object(forKey: englishOnlyKey) as? Bool) ?? true { return isEnglish(locale) }
         let value = locale.lowercased()
         if value.isEmpty || value == "all" || value == "multi" || value == "other" { return true }
         return code(of: value).map(preferred.contains) ?? false

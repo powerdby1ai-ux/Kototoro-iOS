@@ -220,10 +220,12 @@ struct ContentCollection<Destination: View, Actions: View>: View {
     @AppStorage(ContentSpace.key) private var space = ""
     @AppStorage(AdultContentFilter.Target.favourites.rawValue) private var hideAdultFavourites = false
     @AppStorage(AdultContentFilter.Target.suggestions.rawValue) private var hideAdultSuggestions = false
+    @AppStorage("sources.showAdult") private var showAdult = false
 
     /// Android's adult filter target of this list, by its identifier prefix.
     private var adultHidden: Bool {
         switch identifierPrefix {
+        case "source.content.": !showAdult
         case "favourite.": hideAdultFavourites
         case "suggestion.": hideAdultSuggestions
         default: false

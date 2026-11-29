@@ -154,9 +154,8 @@ enum AdultContentFilter {
     }
 }
 
-/// Settings page for the targets, with the sources switch the browse pages already use.
+/// Optional filters for saved content; source discovery uses the switch on the main settings page.
 struct AdultContentFilterView: View {
-    @AppStorage("sources.showAdult") private var showAdult = false
     @AppStorage(AdultContentFilter.Target.favourites.rawValue) private var favourites = false
     @AppStorage(AdultContentFilter.Target.history.rawValue) private var history = false
     @AppStorage(AdultContentFilter.Target.feed.rawValue) private var feed = false
@@ -165,10 +164,6 @@ struct AdultContentFilterView: View {
 
     var body: some View {
         Form {
-            Section {
-                Toggle("隐藏成人来源（浏览与搜索）", isOn: Binding(get: { !showAdult }, set: { showAdult = !$0 }))
-                    .accessibilityIdentifier("adult.sources")
-            }
             Section {
                 Toggle(AdultContentFilter.Target.favourites.title, isOn: $favourites).accessibilityIdentifier("adult.favourites")
                 Toggle(AdultContentFilter.Target.history.title, isOn: $history).accessibilityIdentifier("adult.history")

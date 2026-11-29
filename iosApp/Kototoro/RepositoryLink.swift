@@ -3,6 +3,7 @@ import Foundation
 struct RepositoryLink {
     let url: URL
     let kind: String
+    static let keiyoushiIndex = URL(string: "https://github.com/keiyoushi/extensions/raw/repo/index.pb")!
     static let kinds = ["MIHON", "ANIYOMI", "TSUNDOKU", "JAR", "TVBOX"]
     static func parse(_ text: String, defaultKind: String) throws -> RepositoryLink {
         guard let input = URLComponents(string: text.trimmingCharacters(in: .whitespacesAndNewlines)) else { throw URLError(.badURL) }
@@ -21,6 +22,10 @@ struct RepositoryLink {
         }
         guard kinds.contains(kind), let url = URL(string: address), ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
               url.host != nil, url.user == nil, url.password == nil else { throw URLError(.badURL) }
+        if url.host?.lowercased() == "keiyoushi.github.io", (url.path.isEmpty || url.path == "/"),
+           url.query == nil, url.fragment == nil {
+            return RepositoryLink(url: keiyoushiIndex, kind: "MIHON")
+        }
         return RepositoryLink(url: url, kind: kind)
     }
 }

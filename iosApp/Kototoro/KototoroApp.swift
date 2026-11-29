@@ -4,6 +4,15 @@ import SwiftUI
 struct KototoroApp: App {
     @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     @StateObject private var library = LibraryModel.shared
+    @AppStorage("appearance.mode") private var appearance = "system"
+
+    private var appColorScheme: ColorScheme? {
+        switch appearance {
+        case "light": .light
+        case "dark": .dark
+        default: nil
+        }
+    }
 
     init() {
         ReaderHitchMetrics.shared.start()
@@ -15,6 +24,7 @@ struct KototoroApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(library: library)
+                .preferredColorScheme(appColorScheme)
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .modifier(AppLockGate())
                 .task { await library.load() }

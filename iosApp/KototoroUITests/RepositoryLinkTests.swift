@@ -1,6 +1,24 @@
 import XCTest
 
 final class RepositoryLinkTests: XCTestCase {
+    func testKeiyoushiWebsiteResolvesToItsCurrentCatalog() throws {
+        for address in ["https://keiyoushi.github.io", "https://keiyoushi.github.io/"] {
+            let parsed = try RepositoryLink.parse(address, defaultKind: "JAR")
+            XCTAssertEqual(parsed.kind, "MIHON")
+            XCTAssertEqual(parsed.url, RepositoryLink.keiyoushiIndex)
+        }
+        XCTAssertEqual(try RepositoryLink.parse("https://keiyoushi.github.io/docs/", defaultKind: "MIHON").url.path,
+                       "/docs/")
+    }
+
+    func testEnglishSourceLanguageDoesNotDependOnOriginalWorkLanguage() {
+        XCTAssertTrue(SourceLanguage.isEnglish("en"))
+        XCTAssertTrue(SourceLanguage.isEnglish("en-US"))
+        XCTAssertFalse(SourceLanguage.isEnglish("ko"))
+        XCTAssertFalse(SourceLanguage.isEnglish("ja"))
+        XCTAssertFalse(SourceLanguage.isEnglish("all"))
+    }
+
     func testSupportedHubLinksPreserveEncodedRepositoryAddress() throws {
         let addresses = [
             "MIHON": "https://github.com/keiyoushi/extensions/raw/repo/index.pb",
