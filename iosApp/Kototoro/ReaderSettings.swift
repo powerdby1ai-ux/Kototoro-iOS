@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 struct ReaderPreferences: Codable, Equatable {
-    var mode = 1
+    var mode = 3
     var fit = 0
     var doublePage = false
     var cover = true

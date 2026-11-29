@@ -14,12 +14,12 @@ final class ReaderSettingsTests: XCTestCase {
         XCTAssertTrue(legacy.hasSameLayout(as: restored), "A navigation preference must preserve the page position")
     }
 
-    func testDefaultPagedReaderIsRightToLeftAndSavedChoicesAreRetained() throws {
-        XCTAssertEqual(ReaderPreferences().mode, 1)
-        XCTAssertTrue(ReaderPreferences().readsRightToLeft)
+    func testNewReaderDefaultsToWebtoonAndSavedChoicesAreRetained() throws {
+        XCTAssertEqual(ReaderPreferences().mode, 3)
+        XCTAssertFalse(ReaderPreferences().readsRightToLeft)
         XCTAssertFalse(ReaderPreferences().doublePage)
         let missing = try JSONDecoder().decode(ReaderPreferences.self, from: Data("{}".utf8))
-        XCTAssertEqual(missing.mode, 1)
+        XCTAssertEqual(missing.mode, 1, "Existing incomplete settings keep their paged layout")
         XCTAssertFalse(missing.doublePage)
         let saved = try JSONDecoder().decode(ReaderPreferences.self,
             from: Data("{\"mode\":0,\"doublePage\":false}".utf8))
@@ -37,6 +37,7 @@ final class ReaderSettingsTests: XCTestCase {
         let landscape = CGSize(width: 844, height: 390)
         let expanded = CGSize(width: 744, height: 1000)
         var preferences = ReaderPreferences()
+        preferences.mode = 1
         preferences.doublePage = true
         XCTAssertFalse(preferences.layout(for: portrait, wideWindow: false).doublePage)
         XCTAssertTrue(preferences.layout(for: landscape, wideWindow: false).doublePage)

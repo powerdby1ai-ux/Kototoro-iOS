@@ -216,6 +216,7 @@ jobs:
             -only-testing:KototoroUITests/SourceRuntimeTests/testPackagedExtensionRuntimeStartsWithoutLinkageErrors \
             -only-testing:KototoroUITests/SourceRuntimeTests/testKeiyoushiWebsiteImportsEnglishCatalog \
             -only-testing:KototoroUITests/RepositoryLinkTests \
+            -only-testing:KototoroUITests/ReaderSettingsTests/testNewReaderDefaultsToWebtoonAndSavedChoicesAreRetained \
             -only-testing:KototoroUITests/ProductFlowTests/testContentPreferencesAreControlledFromSettings \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             KOTOTORO_JVM=1 "KOTOTORO_JVM_DIRECTORY=$GITHUB_WORKSPACE/iosApp/build/jvm-real-api" \
