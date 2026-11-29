@@ -1,0 +1,347 @@
+name: iOS Package
+
+# Full iOS build with the embedded extension runtime: OpenJDK Mobile Zero is compiled from the pinned source
+# for the simulator (Java image + staging) and for devices, then archived into an unsigned IPA.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
+      channel:
+        required: true
+        type: string
+      version-name:
+        required: false
+        default: ''
+        type: string
+    outputs:
+      artifact-name:
+        value: ${{ jobs.build.outputs.artifact-name }}
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Asset channel suffix
+        required: true
+        default: nightly
+        type: choice
+        options: [nightly, release]
+
+jobs:
+  build:
+    if: github.event.repository.private == false
+    # build-jvm-preview.py requires Apple Silicon, and the app builds against the iOS 27 SDK (Xcode 27); macos-26
+    # images stop at Xcode 26.6. xcode-27 is GitHub's macOS 27 image with Xcode 27.0 as its default.
+    runs-on: xcode-27
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    outputs:
+      artifact-name: kototoro-ios-${{ inputs.channel }}-${{ github.run_id }}
+    env:
+      IOS_DIR: iosApp/build
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          submodules: recursive
+          # package-ipa.sh uses the commit count as the build number.
+          fetch-depth: 0
+
+      # The OpenJDK Mobile build and the staging scripts require exactly JDK 24; Gradle runs on it as well.
+      - name: Set up JDK 24
+        id: jdk
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '24'
+          cache: gradle
+
+      - name: Configure JDK and Gradle for Xcode build phases
+        env:
+          JDK_HOME: ${{ steps.jdk.outputs.path }}
+        run: |
+          set -euo pipefail
+          # Xcode build phases locate Java with /usr/libexec/java_home, which ignores the tool cache.
+          bundle="$(cd "$JDK_HOME/../.." && pwd)"
+          test -f "$bundle/Contents/Info.plist"
+          mkdir -p "$HOME/Library/Java/JavaVirtualMachines"
+          ln -sfn "$bundle" "$HOME/Library/Java/JavaVirtualMachines/kototoro-temurin-24.jdk"
+          /usr/libexec/java_home -V || true
+          test "$(cd "$(/usr/libexec/java_home -v 24)" && pwd -P)" = "$(cd "$JDK_HOME" && pwd -P)"
+          echo "Xcode phases use: $(/usr/libexec/java_home -v '17+')"
+          # User-level properties also apply to the Gradle runs started from inside xcodebuild.
+          mkdir -p "$HOME/.gradle"
+          {
+            echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
+            echo "kotlin.daemon.jvmargs=-Xmx2g"
+            echo "org.gradle.workers.max=3"
+            echo "org.gradle.java.installations.paths=$JDK_HOME"
+          } >> "$HOME/.gradle/gradle.properties"
+          echo "KOTOTORO_JVM_BOOT_JDK=$JDK_HOME" >> "$GITHUB_ENV"
+          chmod +x gradlew iosApp/Scripts/*.sh iosApp/Scripts/*.py
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          xcrun simctl list runtimes
+          python3 --version
+          java -version
+          sysctl -n hw.ncpu hw.memsize
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Prepare Android SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
+
+      # Only pinned downloads (SHA-256 verified by the scripts) and the locally built m4/autoconf are cached;
+      # OpenJDK itself is always compiled from source.
+      - name: Cache pinned downloads and build tools
+        uses: actions/cache@v5
+        with:
+          path: |
+            ${{ env.IOS_DIR }}/jvm-work/*.tar.gz
+            ${{ env.IOS_DIR }}/jvm-work/*.tar.xz
+            ${{ env.IOS_DIR }}/jvm-work/*.zip
+            ${{ env.IOS_DIR }}/jvm-work/*.ipa
+            ${{ env.IOS_DIR }}/jvm-work/*.apk
+            ${{ env.IOS_DIR }}/jvm-work/*.jar
+            ${{ env.IOS_DIR }}/tools
+          key: ios-jvm-inputs-${{ runner.arch }}-${{ hashFiles('iosApp/Scripts/jvm-preview-pins.json', 'iosApp/Scripts/stage-mihon-preview.py') }}
+
+      - name: Test the converter and source host
+        run: ./gradlew :dex-convert:test :source-host:test --console=plain
+
+      - name: Resolve version
+        id: version
+        env:
+          VERSION_NAME: ${{ inputs.version-name }}
+        run: |
+          set -euo pipefail
+          base="$(./gradlew -q printVersionName --no-daemon --console=plain | tail -n 1 | tr -d '[:space:]')"
+          if [[ ! "$base" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+            echo "Invalid application version '$base'." >&2
+            exit 1
+          fi
+          marketing="${BASH_REMATCH[0]}"
+          name="${VERSION_NAME:-$base}"
+          if [[ ! "$name" =~ ^[A-Za-z0-9][A-Za-z0-9.+-]*$ ]]; then
+            echo "Invalid asset version '$name'." >&2
+            exit 1
+          fi
+          echo "marketing=$marketing" >> "$GITHUB_OUTPUT"
+          echo "build=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "iOS version $marketing ($(git rev-list --count HEAD)), asset $name"
+
+      # Simulator Zero VM: produces the Java module image, source-host libraries and the fixture profile
+      # that the staging step and the device build reuse.
+      - name: Build OpenJDK Mobile (simulator) and Java image
+        run: python3 iosApp/Scripts/build-jvm-preview.py
+
+      - name: Stage extension runtime profile
+        # Release IPAs ship no sample extensions, so do not depend on their third-party release assets.
+        run: python3 iosApp/Scripts/stage-mihon-preview.py --runtime-only
+
+      - name: Select an available iOS simulator
+        id: simulator
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/simulators.json"
+          python3 - "$RUNNER_TEMP/simulators.json" "$GITHUB_OUTPUT" <<'PY'
+          import json, re, sys
+          groups = json.load(open(sys.argv[1]))['devices']
+          choices = []
+          for runtime, devices in groups.items():
+              match = re.search(r'iOS-(\d+)(?:-(\d+))?', runtime)
+              if not match or int(match.group(1)) < 26:
+                  continue
+              for device in devices:
+                  if device['name'].startswith('iPhone') and device.get('isAvailable', True):
+                      choices.append((int(match.group(1)), int(match.group(2) or 0), device['udid'], runtime))
+          if not choices:
+              sys.exit('No available iOS 26+ iPhone simulator on this runner')
+          major, minor, udid, runtime = sorted(choices)[0]
+          with open(sys.argv[2], 'a') as output:
+              output.write(f'udid={udid}\nversion={major}.{minor}\n')
+          print(f'Selected {runtime}: {udid}')
+          PY
+
+      - name: Build native simulator app and archive
+        run: |
+          mkdir -p release-ios ci-diagnostics
+          bash iosApp/Scripts/package-simulator.sh iosApp/build/jvm-real-api \
+            release-ios/Kototoro-ios-simulator.app.zip 2>&1 | tee ci-diagnostics/simulator-build.log
+
+      - name: Boot and launch the packaged simulator app
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -euo pipefail
+          xcrun simctl boot "$SIMULATOR_ID" || true
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
+          app=iosApp/build/SimulatorRelease/Build/Products/Release-iphonesimulator/Kototoro.app
+          xcrun simctl install "$SIMULATOR_ID" "$app"
+          xcrun simctl launch "$SIMULATOR_ID" org.skepsun.kototoro.ios
+          xcrun simctl io "$SIMULATOR_ID" screenshot ci-diagnostics/simulator-start.png
+          xcrun simctl terminate "$SIMULATOR_ID" org.skepsun.kototoro.ios
+          xcrun simctl launch "$SIMULATOR_ID" org.skepsun.kototoro.ios
+
+      - name: Test release simulator runtime startup
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -euo pipefail
+          xcodebuild test -project iosApp/Kototoro.xcodeproj -scheme Kototoro \
+            -configuration Debug -sdk iphonesimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath iosApp/build/SimulatorRelease \
+            -resultBundlePath ci-diagnostics/phase2-runtime.xcresult \
+            -parallel-testing-enabled NO -testLanguage zh-Hans -testRegion CN \
+            -only-testing:KototoroUITests/SourceRuntimeTests/testPackagedExtensionRuntimeStartsWithoutLinkageErrors \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            KOTOTORO_JVM=1 "KOTOTORO_JVM_DIRECTORY=$GITHUB_WORKSPACE/iosApp/build/jvm-real-api" \
+            "KOTOTORO_JVM_LDFLAGS=$GITHUB_WORKSPACE/iosApp/build/jvm-real-api/libkototoro-jvm.a -lz -liconv -framework Security -framework SystemConfiguration" \
+            2>&1 | tee ci-diagnostics/phase2-runtime.log
+
+      - name: Reset simulator before the offline fixture
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          xcrun simctl uninstall "$SIMULATOR_ID" org.skepsun.kototoro.ios
+          rm -rf iosApp/build/SimulatorRelease
+
+      - name: Test the native offline reader through the embedded JVM
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -euo pipefail
+          xcodebuild test -project iosApp/Kototoro.xcodeproj -scheme Kototoro \
+            -configuration Debug -sdk iphonesimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath iosApp/build/SimulatorFixture \
+            -resultBundlePath ci-diagnostics/phase2-offline.xcresult \
+            -parallel-testing-enabled NO -testLanguage zh-Hans -testRegion CN \
+            -only-testing:KototoroUITests/SourceRuntimeTests/testPhase2OfflineReaderThroughEmbeddedJVM \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            KOTOTORO_JVM=1 "KOTOTORO_JVM_DIRECTORY=$GITHUB_WORKSPACE/iosApp/build/jvm" \
+            "KOTOTORO_JVM_LDFLAGS=$GITHUB_WORKSPACE/iosApp/build/jvm/libkototoro-jvm.a -lz -liconv -framework Security -framework SystemConfiguration" \
+            2>&1 | tee ci-diagnostics/phase2-offline.log
+
+      - name: Upload simulator app
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: kototoro-ios-simulator-${{ github.run_id }}
+          path: |
+            release-ios/Kototoro-ios-simulator.app.zip
+            release-ios/Kototoro-ios-simulator.app.zip.sha256
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Collect simulator diagnostics
+        if: always()
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          mkdir -p ci-diagnostics
+          if [ -n "$SIMULATOR_ID" ]; then
+            xcrun simctl io "$SIMULATOR_ID" screenshot ci-diagnostics/simulator-final.png || true
+            xcrun simctl spawn "$SIMULATOR_ID" log show --last 15m --style compact \
+              --predicate 'process == "Kototoro"' > ci-diagnostics/simulator-app.log 2>&1 || true
+          fi
+          shasum -a 256 release-ios/*.zip > ci-diagnostics/SHA256SUMS.txt 2>/dev/null || true
+          df -h "$GITHUB_WORKSPACE" > ci-diagnostics/disk.txt
+
+      - name: Upload simulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: kototoro-ios-simulator-diagnostics-${{ github.run_id }}
+          path: ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Free simulator build products
+        run: rm -rf iosApp/build/SimulatorRelease iosApp/build/SimulatorFixture
+
+      - name: Free simulator OpenJDK build tree
+        run: |
+          rm -rf "$IOS_DIR"/jvm-work/kototoro-openjdk/mobile-*/build/iossim-aarch64-zero-release
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Build OpenJDK Mobile (device)
+        run: python3 iosApp/Scripts/build-jvm-preview.py --platform iphoneos --profile "$IOS_DIR/jvm-real-api"
+
+      - name: Archive unsigned IPA with embedded JVM
+        env:
+          MARKETING: ${{ steps.version.outputs.marketing }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build }}
+          KOTOTORO_UPDATE_CHANNEL: ${{ inputs.channel }}
+        run: iosApp/Scripts/package-ipa.sh --jvm "$MARKETING" "$BUILD_NUMBER"
+
+      - name: Verify bundled JVM host startup
+        run: |
+          python3 iosApp/Scripts/probe-jvm-preview.py --startup-only \
+            --runtime "$IOS_DIR/Kototoro-Release-ios-jvm.xcarchive/Products/Applications/Kototoro.app/jvm"
+
+      - name: Exercise compiled release libraries on the runner JVM
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/komga.apk" https://raw.githubusercontent.com/taizaki69/Kami/a479806ba81c71845ba0a154a096bf47736b7393/Tests/corpus/measurement/komga.apk
+          packages=("$IOS_DIR"/release-ios/*.ipa)
+          test "${#packages[@]}" -eq 1
+          python3 iosApp/Scripts/test-packaged-extensions.py "${packages[0]}" "$RUNNER_TEMP/komga.apk" --jdk "$JAVA_HOME"
+
+      - name: Collect IPA
+        env:
+          MARKETING: ${{ steps.version.outputs.marketing }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          case "$CHANNEL" in release|nightly) ;; *) echo "Unknown iOS channel." >&2; exit 1 ;; esac
+          mkdir -p release-ios
+          asset="Kototoro-$VERSION_NAME-ios-$CHANNEL-unsigned"
+          cp "$IOS_DIR/release-ios/Kototoro-$MARKETING-ios-jvm-unsigned.ipa" "release-ios/$asset.ipa"
+          (cd release-ios && shasum -a 256 "$asset.ipa" > "$asset.sha256")
+          # Read by the AltStore source that the docs site publishes (iosApp/Scripts/altstore-source.py).
+          python3 iosApp/Scripts/altstore-source.py metadata "release-ios/$asset.ipa" \
+            iosApp/Kototoro/Kototoro.entitlements iosApp/KototoroWidget/KototoroWidget.entitlements \
+            -o "release-ios/$asset.altstore.json"
+          ls -l release-ios
+
+      - name: Upload iOS package
+        uses: actions/upload-artifact@v6
+        with:
+          name: kototoro-ios-${{ inputs.channel }}-${{ github.run_id }}
+          path: release-ios/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Check simulator JNI and Apple shims
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; groups=json.load(sys.stdin)["devices"]; print(next((d["udid"] for runtime,ds in groups.items() if ".iOS-" in runtime for d in ds if d["name"].startswith("iPhone")), ""))')
+          if [ -z "$udid" ]; then
+            echo 'Simulator JNI and Apple shims UNVERIFIED (no available iPhone runtime).' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          xcrun simctl bootstatus "$udid" -b
+          python3 iosApp/Scripts/test-jvm-simulator.py --device "$udid"
+          python3 iosApp/Scripts/test-jvm-simulator.py --device "$udid" --shims
+          echo 'Simulator JNI and Apple shims passed.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: kototoro-ios-diagnostics-${{ github.run_id }}
+          path: |
+            ${{ env.IOS_DIR }}/jvm-work/kototoro-openjdk/mobile-*/build/*/config.log
+            ${{ env.IOS_DIR }}/jvm-work/kototoro-openjdk/mobile-*/build/*/build.log
+            ${{ env.IOS_DIR }}/jvm-work/kototoro-openjdk/mobile-*/build/*/make-support/failure-logs/
+            ${{ env.IOS_DIR }}/jvm-probe-*/host.log
+          if-no-files-found: ignore
+          retention-days: 7

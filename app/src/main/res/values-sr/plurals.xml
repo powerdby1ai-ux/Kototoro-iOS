@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="items">
+        <item quantity="one">%1$d ставка</item>
+        <item quantity="few">%1$d ставке</item>
+        <item quantity="other">%1$d ставки</item>
+    </plurals>
+    <plurals name="minutes_ago">
+        <item quantity="one">пре %1$d минут</item>
+        <item quantity="few">пре %1$d минута</item>
+        <item quantity="other">пре %1$d минута</item>
+    </plurals>
+    <plurals name="hours_ago">
+        <item quantity="one">пре %1$d сат</item>
+        <item quantity="few">пре %1$d сата</item>
+        <item quantity="other">пре %1$d сати</item>
+    </plurals>
+    <plurals name="days_ago">
+        <item quantity="one">пре %1$d дан</item>
+        <item quantity="few">пре %1$d дана</item>
+        <item quantity="other">пре %1$d дана</item>
+    </plurals>
+    <plurals name="new_chapters">
+        <item quantity="one">%1$d ново поглавље</item>
+        <item quantity="few">%1$d нова поглавља</item>
+        <item quantity="other">%1$d нових поглавља</item>
+    </plurals>
+    <plurals name="chapters">
+        <item quantity="one">%1$d поглавље</item>
+        <item quantity="few">%1$d поглавља</item>
+        <item quantity="other">%1$d поглавља</item>
+    </plurals>
+    <plurals name="months_ago">
+        <item quantity="one">Пре %1$d месец</item>
+        <item quantity="few">Пре %1$d месеца</item>
+        <item quantity="other">Пре %1$d месеци</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%1$d сат</item>
+        <item quantity="few">%1$d сата</item>
+        <item quantity="other">%1$d сати</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%1$d минут</item>
+        <item quantity="few">%1$d минута</item>
+        <item quantity="other">%1$d минута</item>
+    </plurals>
+    <plurals name="feed_timeline_updates">
+        <item quantity="one">%1$d ažuriranje</item>
+        <item quantity="other">%1$d ažuriranja</item>
+    </plurals>
+    <plurals name="history_grouped_sources">
+        <item quantity="one">%1$d izvor</item>
+        <item quantity="other">%1$d izvora</item>
+    </plurals>
+    <plurals name="home_enabled_sources">
+        <item quantity="one">%1$d omogućen izvor</item>
+        <item quantity="other">%1$d omogućenih izvora</item>
+    </plurals>
+    <plurals name="home_updates_new_chapters">
+        <item quantity="one">%1$d novo poglavlje</item>
+        <item quantity="other">%1$d novih poglavlja</item>
+    </plurals>
+    <plurals name="old_chapters_in_total">
+        <item quantity="one">Ukupno %1$d staro poglavlje</item>
+        <item quantity="other">Ukupno %1$d starih poglavlja</item>
+    </plurals>
+    <plurals name="tracker_failed_in_a_row">
+        <item quantity="one">Neuspešno %1$d put zaredom</item>
+        <item quantity="other">Neuspešno %1$d puta zaredom</item>
+    </plurals>
+    <plurals name="tracker_failing_titles_summary">
+        <item quantity="one">%1$d naslov nije prošao %2$d ili više provera zaredom</item>
+        <item quantity="other">%1$d naslova nije prošlo %2$d ili više provera zaredom</item>
+    </plurals>
+</resources>

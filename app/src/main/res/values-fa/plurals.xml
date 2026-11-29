@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="new_chapters">
+        <item quantity="one">%1$d چپتر جدید</item>
+        <item quantity="other">%1$d چپتر جدید</item>
+    </plurals>
+    <plurals name="items">
+        <item quantity="one">%1$d مورد</item>
+        <item quantity="other">%1$d مورد</item>
+    </plurals>
+    <plurals name="chapters">
+        <item quantity="one">%1$d چپتر</item>
+        <item quantity="other">%1$d چپتر</item>
+    </plurals>
+    <plurals name="minutes_ago">
+        <item quantity="one">%1$d دقیقه قبل</item>
+        <item quantity="other">%1$d دقیقه قبل</item>
+    </plurals>
+    <plurals name="hours_ago">
+        <item quantity="one">%1$d ساعت قبل</item>
+        <item quantity="other">%1$d ساعت قبل</item>
+    </plurals>
+    <plurals name="days_ago">
+        <item quantity="one">%1$d روز قبل</item>
+        <item quantity="other">%1$d روز قبل</item>
+    </plurals>
+    <plurals name="months_ago">
+        <item quantity="one">%1$d ماه قبل</item>
+        <item quantity="other">%1$d ماه قبل</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%1$d دقیقه</item>
+        <item quantity="other">%1$d دقیقه</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%1$d ساعت</item>
+        <item quantity="other">%1$d ساعت</item>
+    </plurals>
+    <plurals name="feed_timeline_updates">
+        <item quantity="one">%1$d به‌روزرسانی</item>
+        <item quantity="other">%1$d به‌روزرسانی</item>
+    </plurals>
+    <plurals name="history_grouped_sources">
+        <item quantity="one">%1$d منبع</item>
+        <item quantity="other">%1$d منبع</item>
+    </plurals>
+    <plurals name="home_enabled_sources">
+        <item quantity="one">%1$d منبع فعال</item>
+        <item quantity="other">%1$d منبع فعال</item>
+    </plurals>
+    <plurals name="home_updates_new_chapters">
+        <item quantity="one">%1$d فصل جدید</item>
+        <item quantity="other">%1$d فصل جدید</item>
+    </plurals>
+    <plurals name="old_chapters_in_total">
+        <item quantity="one">%1$d فصل قدیمی در مجموع</item>
+        <item quantity="other">%1$d فصل قدیمی در مجموع</item>
+    </plurals>
+    <plurals name="tracker_failed_in_a_row">
+        <item quantity="one">%1$d بار متوالی ناموفق بود</item>
+        <item quantity="other">%1$d بار متوالی ناموفق بود</item>
+    </plurals>
+    <plurals name="tracker_failing_titles_summary">
+        <item quantity="one">%1$d عنوان در %2$d بررسی متوالی یا بیشتر ناموفق بود</item>
+        <item quantity="other">%1$d عنوان در %2$d بررسی متوالی یا بیشتر ناموفق بودند</item>
+    </plurals>
+</resources>

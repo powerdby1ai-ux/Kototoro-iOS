@@ -1,0 +1,18 @@
+# Sicherheitsmodell
+
+**Diese Fassung ist für Quellen geeignet, deren Herausgeber der Nutzer vertraut.** Die eingebettete JVM teilt Prozess, Speicherbudget und App-Berechtigungen mit dem Reader. Eine beliebige fremde Extension sicher gegen den übrigen Reader abzuschotten, ist mit diesem Build nicht nachgewiesen.
+
+| Risiko | Vorhandene Kontrolle | Verbleibende Grenze |
+|---|---|---|
+| Hoch · Bösartiger oder festhängender JVM-Code | Eigener Klassenlader, abgefangene normale Ausnahmen, begrenzter Heap, teilweise abbrechbare Requests | Classloader sind keine Betriebssystem-Sandbox. Endlosschleifen, Speicherdruck, absichtliche Dateizugriffe innerhalb der App-Sandbox und Prozessabbruch können die ganze App betreffen. Kein garantierter Stop nach Zeitbudget. |
+| Hoch · Ausgetauschte Extension | Hashvergleich zwischen heruntergeladener und verarbeiteter Datei, Abgleich von Paket/Version, Source-ID-Kollisionen werden abgelehnt | Der berechnete Hash belegt keine Herausgeberidentität. Katalog-Fingerprint und die Signatur des konkreten APK-Inhalts sind verschiedene Dinge. Vollständiges APK-v2/v3-Pinning pro Herausgeber und Signaturwechsel-Dialog fehlen im untersuchten Installationspfad. |
+| Hoch · Ungültiges oder großes Archiv | Größenprüfungen für Manifest, Konverter, DEX und Ressourcen, eingeschränkter XML-Parser, Prüfung des Eingangspfads, zeitweilige Zieldateien | Ein Parser, das Übersetzen großer Methoden und das Laden externer Klassen können weiterhin viel RAM verbrauchen. Größenprüfung des Index erfolgt teilweise erst nach dem Download. Gzip-Dekompression des Index hat im inspizierten gemeinsamen Decoder keine gleichwertige Ausgabeschranke. |
+| Mittel · Defektes Update | Paketbestand wird nach erfolgreicher Registrierung veröffentlicht. Ablehnung falscher Version/Hash sowie Erhalt der Vorgängerversion im Hosttest geprüft. | Erfolgreich registrierter Code kann erst in einer späteren Funktion fehlschlagen. Automatische Absturzquarantäne und vollständiger Versionsverlauf fehlen. |
+| Mittel · Zugangsdaten und Netzwerk | iOS-App-Sandbox, getrennte Einstellungen pro Quelle, System-Netzwerkdienste. CI benötigt keine Apple-Signierschlüssel. | Der Host hat gemeinsame Netzwerkkomponenten. Eine vertrauenswürdige Quelle kann Cookies und Zugangsdaten benötigen. Netzwerk-, Login- und TLS-Verhalten unter iOS sind unbestätigt. |
+| Mittel · Dauerhafte Bibliotheksdaten | Backup-Vorschau, Datenbanktransaktion beim externen Import, lokaler Export und separate Downloadpfade | Vollständige Wiederherstellung nach iOS-Prozessende und Backup-Rundreise auf echter Hardware stehen aus. |
+
+Für den Ersttest ist die beiliegende Offline-Quelle ausreichend. Bei einem Drittanbieter-Repository sollten HTTPS-Adresse und Herausgeber über einen unabhängigen Kanal bekannt sein. Der Quellcode akzeptiert auch HTTP-Indizes. Seiteneffekte einer geladenen Extension werden durch Entfernen der Extension nicht rückgängig gemacht.
+
+Signierung und Reader haben unterschiedliche Vertrauensgrenzen. Apple-Zugang, Pairing-Datei und Zertifikate gehören nur in den offiziellen lokalen Installationsablauf. Die im Build enthaltene App nutzt die ursprüngliche Bundle-ID. Bestehende Kototoro-Installationen vor Versionswechsel exportieren. APK-Signaturen, JAR-Lizenzen und die Codesignatur der IPA erfüllen unterschiedliche Zwecke.
+
+Der Projektcode behält seine Upstream-Lizenz und Hinweise. OpenJDK, AndroidCompat, Suwayomi-Komponenten, Bibliotheken, Werkzeuge und Drittanbieter-Extensions behalten ihre jeweiligen Bedingungen. Ein öffentlicher Fork sollte Quellstände, Lizenztexte und Bezugswege der mitgelieferten Binärkomponenten erhalten. [Projektlizenz](LICENSE) · [Runtime-Pins](iosApp/Scripts/jvm-preview-pins.json)

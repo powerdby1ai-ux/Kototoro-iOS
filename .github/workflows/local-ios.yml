@@ -1,0 +1,49 @@
+name: Reader package and extension checks
+on:
+  push:
+    branches: [main, ios-local]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reader-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    if: github.event.repository.private == false
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      ref: ${{ github.sha }}
+      channel: release
+  converter:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '24'
+      - name: Fetch pinned native baseline and compiler
+        run: |
+          curl -fsSL --retry 3 -o base.ipa https://github.com/Kototoro-app/Kototoro/releases/download/v2.5.2/Kototoro-2.5.2-ios-release-unsigned.ipa
+          curl -fsSL --retry 3 -o compiler.zip https://github.com/JetBrains/kotlin/releases/download/v2.4.0/kotlin-compiler-2.4.0.zip
+          echo 'ba1b9e6eb6ddc3275079224f2e9ea4a2b02eef7d59ce2d38404f04b22613c20a  compiler.zip' | sha256sum -c -
+          unzip -q compiler.zip
+      - name: Compile and verify converter on the pinned native baseline
+        run: python3 iosApp/Scripts/build-local-ipa.py base.ipa local.ipa --kotlin kotlinc
+      - name: Test the packaged runtime
+        run: |
+          curl -fsSL --retry 3 -o komga.apk https://raw.githubusercontent.com/taizaki69/Kami/a479806ba81c71845ba0a154a096bf47736b7393/Tests/corpus/measurement/komga.apk
+          python3 iosApp/Scripts/test-packaged-extensions.py local.ipa komga.apk --jdk "$JAVA_HOME" --android-sdk "$ANDROID_HOME" --save-demo Studio.jar --save-apk Studio.apk | tee compatibility.txt
+        shell: bash
+      - uses: actions/upload-artifact@v6
+        with:
+          name: converter-compatibility
+          path: |
+            Studio.jar
+            Studio.apk
+            compatibility.txt
+          retention-days: 7

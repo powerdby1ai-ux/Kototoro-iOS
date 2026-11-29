@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="new_chapters">
+        <item quantity="one">%1$d új fejezet</item>
+        <item quantity="other">%1$d új fejezetek</item>
+    </plurals>
+    <plurals name="chapters">
+        <item quantity="one">%1$d fejezet</item>
+        <item quantity="other">%1$d fejezetek</item>
+    </plurals>
+    <plurals name="items">
+        <item quantity="one">%1$d elem</item>
+        <item quantity="other">%1$d elemek</item>
+    </plurals>
+    <plurals name="minutes_ago">
+        <item quantity="one">%1$d perccel ezelőtt</item>
+        <item quantity="other">%1$d perccel ezelőtt</item>
+    </plurals>
+    <plurals name="hours_ago">
+        <item quantity="one">%1$d órával ezelőtt</item>
+        <item quantity="other">%1$d órával ezelőtt</item>
+    </plurals>
+    <plurals name="days_ago">
+        <item quantity="one">%1$d nappal ezelőtt</item>
+        <item quantity="other">%1$d nappal ezelőtt</item>
+    </plurals>
+    <plurals name="months_ago">
+        <item quantity="one">%1$d hónappal ezelőtt</item>
+        <item quantity="other">%1$d hónappal ezelőtt</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%1$d óra</item>
+        <item quantity="other">%1$d óra</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%1$d perc</item>
+        <item quantity="other">%1$d perc</item>
+    </plurals>
+    <plurals name="feed_timeline_updates">
+        <item quantity="one">%1$d frissítés</item>
+        <item quantity="other">%1$d frissítés</item>
+    </plurals>
+    <plurals name="history_grouped_sources">
+        <item quantity="one">%1$d forrás</item>
+        <item quantity="other">%1$d forrás</item>
+    </plurals>
+    <plurals name="home_enabled_sources">
+        <item quantity="one">%1$d engedélyezett forrás</item>
+        <item quantity="other">%1$d engedélyezett forrás</item>
+    </plurals>
+    <plurals name="home_updates_new_chapters">
+        <item quantity="one">%1$d új fejezet</item>
+        <item quantity="other">%1$d új fejezet</item>
+    </plurals>
+    <plurals name="old_chapters_in_total">
+        <item quantity="one">Összesen %1$d régi fejezet</item>
+        <item quantity="other">Összesen %1$d régi fejezet</item>
+    </plurals>
+    <plurals name="tracker_failed_in_a_row">
+        <item quantity="one">%1$d alkalommal sikertelen egymás után</item>
+        <item quantity="other">%1$d alkalommal sikertelen egymás után</item>
+    </plurals>
+    <plurals name="tracker_failing_titles_summary">
+        <item quantity="one">%1$d cím nem ment át legalább %2$d ellenőrzésen egymás után</item>
+        <item quantity="other">%1$d cím nem ment át legalább %2$d ellenőrzésen egymás után</item>
+    </plurals>
+</resources>

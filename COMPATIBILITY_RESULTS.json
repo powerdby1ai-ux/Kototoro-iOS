@@ -1,0 +1,152 @@
+{
+  "scope": "static conversion and identity only",
+  "artifacts": [
+    {
+      "package": "eu.kanade.tachiyomi.extension.all.akuma",
+      "version": "1.4.10",
+      "sha256": "9f5e744ee3066ccf0c785dc8f427af8b7854933997eee1fe349fea388d4ba39a",
+      "classes": 22,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.all.mangadex",
+      "version": "1.4.212",
+      "sha256": "543dcf6a89e5843528a147b658d0b8dc51baa12135682a5ad33c53fc1b306fa3",
+      "classes": 127,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.en.batcave",
+      "version": "1.6.9",
+      "sha256": "f5338a90f9b9b40c27a2106ceb1e0c94713c38208998fd735bfabda18934fab6",
+      "classes": 81,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.ar.kawiimanga",
+      "version": "1.6.1",
+      "sha256": "9e6110b8d1946180e948d3a890347529a5889e636ca6a001170cd206f74dd52a",
+      "classes": 31,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.en.mangamelon",
+      "version": "1.6.1",
+      "sha256": "aedbd5ba3e3a092a381779f0e6ed610e630799070c1f032c5668f7455970d9aa",
+      "classes": 59,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.tr.hayalistic",
+      "version": "1.6.59",
+      "sha256": "57ebc2b3f9c0e2add4b8d1fe38069d2d216f9ee40f434653319da6284a47334c",
+      "classes": 46,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.es.eternalmangas",
+      "version": "1.6.28",
+      "sha256": "6325059f3d45e2b727268cdae936f7bcb08f914c5852b40c9e7bd736e0b78be6",
+      "classes": 79,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.en.mangapandaonl",
+      "version": "1.6.36",
+      "sha256": "00ba5d0cfd65132b6feffee60b7c8d5eca23c4ce4bd5687c7908e6c9f15a3166",
+      "classes": 82,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.it.tuttoanimemanga",
+      "version": "1.6.10",
+      "sha256": "e50f1bac6e30121b6eb3461e2ce7297de431d98fc0ed1bab510a30ce784edae3",
+      "classes": 40,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.all.nhentaixxx",
+      "version": "1.6.10",
+      "sha256": "ecb3b01ecfe4987e704a517f33bdb173080d3aa4cae06e7b0925a648a52ac4ef",
+      "classes": 39,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.all.foolslidecustomizable",
+      "version": "1.6.6",
+      "sha256": "d45b6d44760cb0465cc7be317d6d1b899c778bb9d7c02d03fb6c2c141dfa137e",
+      "classes": 28,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.vi.doctruyen3q",
+      "version": "1.6.38",
+      "sha256": "3fe67ce34b42c4cb7b193a9536a27ae1b3f41805a866489e82797f56aad4c0a0",
+      "classes": 38,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.ru.readmanga",
+      "version": "1.6.89",
+      "sha256": "c19c626ca9e34e113ab871aadfe19566a441669644f77a38793a0dd5dab7a00a",
+      "classes": 73,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.zh.baozimanhua",
+      "version": "1.6.29",
+      "sha256": "7e8c99fb75fd5e25775c2870bd687f284d3b3ef5fcbd219350b5ce35bd79cbec",
+      "classes": 34,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.pt.sssscanlator",
+      "version": "1.6.59",
+      "sha256": "2d7dfad2d4d293c58414b8905c6bcf454bcfb1a2bb6650a50d7480b0b9597883",
+      "classes": 51,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.id.komikcast",
+      "version": "1.6.83",
+      "sha256": "9420cd59844854ccad0a95353749b0ab41c9ddb797a6f43025fb1ddb4652c3ac",
+      "classes": 70,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.ja.pixivcomic",
+      "version": "1.6.4",
+      "sha256": "86efecdc38f5aca875da0abd5e6f2a8449ca3b06682a3c81f262fab787bb3d71",
+      "classes": 152,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.fr.mangasoriginesfr",
+      "version": "1.6.58",
+      "sha256": "b6922bbc5ddc376b50cdcd71123410af96cfddb0d0d6a493a1b50a9363cc718b",
+      "classes": 36,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.all.mangaplus",
+      "version": "1.6.65",
+      "sha256": "a9211fc852cb602107e0d6f8657c2fc7ae8154fc391c386b0a3f79e3f48d4126",
+      "classes": 113,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.all.komga",
+      "version": "1.6.69",
+      "sha256": "a711b134300ddec36fc60c8ec1a224a2593b44abae81b53e26436624dfef13cb",
+      "classes": 93,
+      "result": "inspected"
+    },
+    {
+      "package": "eu.kanade.tachiyomi.extension.all.xcomic",
+      "version": "1.6.4",
+      "sha256": "dc494cc99138191f17022c173e43e90689640cf5e5fa23de28ef6f557986ca80",
+      "classes": 157,
+      "result": "inspected"
+    }
+  ]
+}
