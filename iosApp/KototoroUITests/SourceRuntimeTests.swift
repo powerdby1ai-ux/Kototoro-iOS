@@ -30,7 +30,7 @@ final class SourceRuntimeTests: XCTestCase {
             XCTAssertTrue(search.waitForExistence(timeout: 10))
             search.tap()
             search.typeText("v\(version)\n")
-            let repository = app.buttons["repository.row.MIHON.\(url)"]
+            let repository = app.buttons["repository.row.MIHON.http://127.0.0.1:8766/v\(version)"]
             XCTAssertTrue(repository.waitForExistence(timeout: 30), app.debugDescription)
             repository.tap()
             let extensionSearch = app.searchFields["搜索此仓库的扩展"]
