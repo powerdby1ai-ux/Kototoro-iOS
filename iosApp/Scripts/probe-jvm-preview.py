@@ -45,6 +45,14 @@ class Host:
             raise RuntimeError(f"{call['operation']}: {response['error']}")
         return response["result"]
 
+    def manage(self, operation):
+        self.process.stdin.write(json.dumps({"managementVersion": 1, "operation": operation}) + "\n")
+        self.process.stdin.flush()
+        line = self.process.stdout.readline()
+        if not line:
+            raise RuntimeError(f"JVM host exited before replying; see {self.data / 'host.log'}")
+        return json.loads(line)
+
     def close(self):
         self.process.stdin.close()
         self.process.wait(timeout=30)
@@ -84,12 +92,25 @@ def main():
                            help='JVM resource directory, including a built app bundle\'s jvm directory')
     arguments.add_argument('--startup-only', action='store_true',
                            help='Check host startup and source enumeration without browsing online')
+    arguments.add_argument('--expect-recommended', action='store_true',
+                           help='Verify every pinned English extension loaded from the app bundle')
     arguments.add_argument('sources', nargs='*')
     options = arguments.parse_args()
     PROFILE = options.runtime.resolve()
     host = Host()
     try:
         sources = host.call({"operation": "sources"})["sources"]
+        if options.expect_recommended:
+            expected = json.loads((APP / 'Scripts/recommended-extensions.json').read_text())
+            installed = host.manage('list')['installed']
+            by_package = {row['packageName']: row for row in installed}
+            for row in expected:
+                package = by_package.get(row['package'])
+                if not package or not package['bundled'] or package.get('loadFailure') or not package['sourceIds']:
+                    raise RuntimeError('Recommended source unavailable: ' + row['name'])
+                if 'en' not in package['languages']:
+                    raise RuntimeError('Recommended source lacks English: ' + row['name'])
+            print('RECOMMENDED OK', 'packages=' + str(len(expected)), flush=True)
         if options.startup_only:
             print('STARTUP OK', 'sources=' + str(len(sources)), flush=True)
             return

@@ -9,9 +9,8 @@ Artifacts come from repositories listed on the Kototoro repo hub, pinned by SHA-
   * Aniyomi   AnimeGG, Anime1.me (yuzono)   -> ANIYOMI_<id>, video
   * JAR       kototoro-parsers plugin 137   -> parser enum names, served by :parser-host
 
-Everything is written under ignored iosApp/build; nothing enters the default distribution.
---runtime-only stages the same runtime without the samples, which Release IPAs drop anyway; CI uses it so the
-build does not depend on third-party extension releases that may be removed.
+Everything is written under ignored iosApp/build. --recommended embeds the pinned English sources in both release
+packages; --runtime-only stages the runtime without third-party extensions.
 """
 import argparse
 import hashlib
@@ -54,6 +53,7 @@ ARTIFACTS = [
 # Same id as the repository's package, so installing it from skepsun/kototoro-parsers replaces the bundled copy
 # instead of loading the same ~1,000 parsers twice.
 PLUGIN_IDS = {"kototoro-parsers-plugin-137.jar": "org.skepsun.kototoro.parsers"}
+RECOMMENDED = APP / "Scripts/recommended-extensions.json"
 
 # Our Kotlin runtime wins over the Mobile API copies (as before); for every other artifact both provide, the Mobile
 # API's copy is the single one on the classpath so OkHttp/okio/jsoup are shared by all ecosystems.
@@ -73,8 +73,20 @@ def sha256(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--runtime-only", action="store_true", help="Skip the sample extensions")
-    artifacts = [] if parser.parse_args().runtime_only else ARTIFACTS
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--runtime-only", action="store_true", help="Skip all extensions")
+    profile.add_argument("--recommended", action="store_true", help="Bundle ten pinned English sources")
+    args = parser.parse_args()
+    recommended = json.loads(RECOMMENDED.read_text()) if args.recommended else []
+    if args.recommended:
+        if len(recommended) != 10 or len({row["package"] for row in recommended}) != 10:
+            raise ValueError("Recommended source list must contain ten distinct packages")
+        if any(row["warning"] not in (1, 2) or not row["package"].startswith("eu.kanade.tachiyomi.extension.")
+               or not row["url"].startswith("https://github.com/keiyoushi/extensions/releases/download/")
+               or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) for row in recommended):
+            raise ValueError("Recommended sources must be non-NSFW Keiyoushi packages with SHA-256 pins")
+    artifacts = ([(Path(row["url"]).name, row["url"], row["sha256"]) for row in recommended]
+                 if args.recommended else [] if args.runtime_only else ARTIFACTS)
     if not (SOURCE / "libkototoro-jvm.a").is_file():
         raise RuntimeError("Run build-jvm-preview.py first")
     if not (SOURCE / "runtime-origin.json").is_file():
@@ -115,6 +127,9 @@ def main():
     converted = [json.loads(line.split(" ", 1)[1]) for line in output.splitlines() if line.startswith("CONVERTED ")]
     if len(converted) != len(artifacts):
         raise RuntimeError("Converter did not report every artifact:\n" + output)
+    if args.recommended and any(info.get("packageName") != row["package"] or info.get("kind") != "apk"
+                                for row, info in zip(recommended, converted)):
+        raise RuntimeError("Converted extension does not match the pinned recommendation")
 
     for name in ["java_bundle", "include"]:
         shutil.copytree(SOURCE / name, TARGET / name, dirs_exist_ok=True)
@@ -154,8 +169,9 @@ def main():
         "imageDirectory": "images", "preferenceDirectory": "prefs",
     }
     (sources / "config.json").write_text(json.dumps(config, indent=2))
-    (sources / "preview.json").write_text(json.dumps({"label": "真实扩展兼容性验证（Mihon/Tsundoku/Aniyomi/JAR）"},
-                                                     ensure_ascii=False))
+    if not args.recommended:
+        (sources / "preview.json").write_text(json.dumps({"label": "真实扩展兼容性验证（Mihon/Tsundoku/Aniyomi/JAR）"},
+                                                         ensure_ascii=False))
     # Fail closed if a stale build or dependency reintroduces TachiaZ shim classes.
     for item in lib.glob("*.jar"):
         with zipfile.ZipFile(item) as archive:

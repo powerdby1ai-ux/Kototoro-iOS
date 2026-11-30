@@ -94,10 +94,14 @@ def test(ipa, apk, jdk, work, save_demo, sdk, save_apk):
             if name.startswith(prefix + "lib/") and name.endswith(".jar"):
                 (lib / Path(name).name).write_bytes(archive.read(name))
         config = archive.read(prefix + "sources/config.json")
+        bundled = {Path(name).name: archive.read(name) for name in archive.namelist()
+                   if name.startswith(prefix + "sources/") and name.endswith(".jar")}
     state = work / "state"
     incoming = state / "incoming"
     incoming.mkdir(parents=True)
     (state / "config.json").write_bytes(config)
+    for name, data in bundled.items():
+        (state / name).write_bytes(data)
     java = jdk / "bin" / ("java.exe" if os.name == "nt" else "java")
     cp = os.pathsep.join(p.relative_to(work).as_posix() for p in sorted(lib.glob("*.jar")))
     cli = [java, "-Xint", "-Xmx512m", "-Duser.home=" + str(state), "-cp", cp,
@@ -121,20 +125,26 @@ def test(ipa, apk, jdk, work, save_demo, sdk, save_apk):
         return dict(managementVersion=1, operation="install", path=str(file), sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
                     packageName=pkg, versionCode=version, ecosystem="MIHON")
 
+    initial, = run({"managementVersion": 1, "operation": "list"})
+    initial_packages = {item["packageName"] for item in initial["installed"]}
+    initial_sources, = run(user_call("sources"))
     komga = incoming / "source.apk"
     shutil.copyfile(apk, komga)
     request = install(komga, PACKAGE, 69)
     installed, filters, prefs = run(request, user_call("dynamicFilters", sourceName=KOMGA),
                                     user_call("preferences", sourceName=KOMGA))
-    check(len(installed["installed"][0]["sourceIds"]) == 3, "APK conversion and three SourceFactory sources")
+    komga_record = next(item for item in installed["installed"] if item["packageName"] == PACKAGE)
+    check(len(komga_record["sourceIds"]) == 3, "APK conversion and three SourceFactory sources")
     check(any(n["name"] == "Unread" for n in filters["filters"]["nodes"]), "real Komga filter method")
     check(any(n["key"] == "Address" for n in prefs["screen"]["nodes"]), "real Komga settings method")
     _, entries = run(request, {"managementVersion": 1, "operation": "list"})
-    check(len(entries["installed"]) == 1, "reinstall keeps one package")
+    check({item["packageName"] for item in entries["installed"]} == initial_packages | {PACKAGE},
+          "reinstall preserves bundled sources and keeps one package")
     run(dict(request, versionCode=70), rejected="VERSION_MISMATCH")
     run(dict(request, sha256="0" * 64), rejected="Downloaded artifact hash changed")
     sources, = run(user_call("sources"))
-    check(len(sources["sources"]) == 3, "restart after rejected updates preserves all sources")
+    check(len(sources["sources"]) == len(initial_sources["sources"]) + 3,
+          "restart after rejected updates preserves all sources")
 
     demo = incoming / "Studio.jar"
     build_studio(demo, lib, jdk, work)
@@ -164,7 +174,9 @@ def test(ipa, apk, jdk, work, save_demo, sdk, save_apk):
               f"cached image {index} bytes")
     run({"managementVersion":1,"operation":"uninstall","packageName":PACKAGE})
     result, = run(user_call("sources"))
-    check([s["name"] for s in result["sources"]] == [DEMO], "uninstall persists and leaves second source usable")
+    names = {source["name"] for source in result["sources"]}
+    check(DEMO in names and KOMGA not in names and len(names) == len(initial_sources["sources"]) + 1,
+          "uninstall persists and leaves bundled sources and second source usable")
     if save_demo:
         shutil.copyfile(demo, save_demo)
 

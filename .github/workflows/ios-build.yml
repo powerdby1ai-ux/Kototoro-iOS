@@ -143,8 +143,11 @@ jobs:
 
       - name: Stage extension runtime profile
         id: stage-runtime
-        # Release IPAs ship no sample extensions, so do not depend on their third-party release assets.
-        run: python3 iosApp/Scripts/stage-mihon-preview.py --runtime-only
+        # These ten non-NSFW or mixed English APKs are SHA-256 pinned and converted before packaging.
+        run: python3 iosApp/Scripts/stage-mihon-preview.py --recommended
+
+      - name: Verify ten bundled English sources on host JVM
+        run: python3 iosApp/Scripts/probe-jvm-preview.py --startup-only --expect-recommended
 
       - name: Select an available iOS simulator
         id: simulator
@@ -322,7 +325,7 @@ jobs:
       - name: Verify bundled JVM host startup
         if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
         run: |
-          python3 iosApp/Scripts/probe-jvm-preview.py --startup-only \
+          python3 iosApp/Scripts/probe-jvm-preview.py --startup-only --expect-recommended \
             --runtime "$IOS_DIR/Kototoro-Release-ios-jvm.xcarchive/Products/Applications/Kototoro.app/jvm"
 
       - name: Exercise compiled release libraries on the runner JVM

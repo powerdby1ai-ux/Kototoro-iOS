@@ -80,7 +80,13 @@ class SourceHostSession private constructor(
                 val loadFailures = mutableMapOf<String, String>()
                 for (jar in config.jars) {
                     if (installed.jars.any { it.identity.packageName == jar.identity.packageName }) continue
-                    registry.load(configurationDirectory.resolve(jar.path).normalize(), jar.identity)
+                    try {
+                        registry.load(configurationDirectory.resolve(jar.path).normalize(), jar.identity)
+                    } catch (error: Exception) {
+                        loadFailures[jar.identity.packageName] = "LOAD_FAILED"
+                    } catch (error: LinkageError) {
+                        loadFailures[jar.identity.packageName] = "LINKAGE_FAILED"
+                    }
                 }
                 timed("extension jars (${installed.jars.size + config.jars.size})") {
                     for (jar in installed.jars) {

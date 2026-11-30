@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Asura Scans",
+    "package": "eu.kanade.tachiyomi.extension.en.asurascans",
+    "version": "1.6.72",
+    "warning": 1,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-en.asurascans-v1.6.72.apk",
+    "sha256": "e3218847b467ff19b4b4909000c1b11b9f60b761739fc9d2cd9df78ba2d5ad5c",
+    "size": 89815
+  },
+  {
+    "name": "Flame Comics",
+    "package": "eu.kanade.tachiyomi.extension.en.flamecomics",
+    "version": "1.6.3",
+    "warning": 1,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-en.flamecomics-v1.6.3.apk",
+    "sha256": "da82d151cb2e02bb39883382c2ed5c3539268a7c00e318d069d029c0a85d0f89",
+    "size": 69879
+  },
+  {
+    "name": "Arena Scans",
+    "package": "eu.kanade.tachiyomi.extension.en.arenascans",
+    "version": "1.6.2",
+    "warning": 2,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-en.arenascans-v1.6.2.apk",
+    "sha256": "4f8e39356c09384ef4761b7cc515c923506f3d2bfac85a89da7d90256c87125c",
+    "size": 80679
+  },
+  {
+    "name": "Weeb Central",
+    "package": "eu.kanade.tachiyomi.extension.en.weebcentral",
+    "version": "1.6.27",
+    "warning": 2,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-1/tachiyomi-en.weebcentral-v1.6.27.apk",
+    "sha256": "35bf8f15a6f724279bc75a5a0b6b7df8b0d5ea8b6dcbda1cee22d582cf034d4d",
+    "size": 75675
+  },
+  {
+    "name": "MangaDex",
+    "package": "eu.kanade.tachiyomi.extension.all.mangadex",
+    "version": "1.6.5",
+    "warning": 2,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-all.mangadex-v1.6.5.apk",
+    "sha256": "6e7c90200dbfe6cb74967a4b1ecc769fe5011a2c2587d43da8f14cf1b7ab9d69",
+    "size": 103734
+  },
+  {
+    "name": "Atsumaru",
+    "package": "eu.kanade.tachiyomi.extension.en.atsumaru",
+    "version": "1.6.28",
+    "warning": 2,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/582615a/tachiyomi-en.atsumaru-v1.6.28.apk",
+    "sha256": "a64bef1a441c591b8186056ec0d2e44f9eb33b8e247507a44ce154deedd248d7",
+    "size": 79495
+  },
+  {
+    "name": "Kagane",
+    "package": "eu.kanade.tachiyomi.extension.all.kagane",
+    "version": "1.6.42",
+    "warning": 2,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/14e2239/tachiyomi-all.kagane-v1.6.42.apk",
+    "sha256": "a33071a8aeee4bda256cf6e51052dad2bc928f94aa92b908784127a27c3e86c7",
+    "size": 103067
+  },
+  {
+    "name": "MangaDot",
+    "package": "eu.kanade.tachiyomi.extension.en.mangadotnet",
+    "version": "1.6.31",
+    "warning": 2,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b2b8ed0/tachiyomi-en.mangadotnet-v1.6.31.apk",
+    "sha256": "46c3d6e521b824ebe4187ca99618f09f55f8c509d96464995533e69fadee5be9",
+    "size": 161051
+  },
+  {
+    "name": "MANGA Plus by SHUEISHA",
+    "package": "eu.kanade.tachiyomi.extension.all.mangaplus",
+    "version": "1.6.69",
+    "warning": 1,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-all.mangaplus-v1.6.69.apk",
+    "sha256": "20977332afbd222ddd456cca3f818c218eda3108d3d0bf79b1c9f046cd33f705",
+    "size": 87762
+  },
+  {
+    "name": "Webtoons.com",
+    "package": "eu.kanade.tachiyomi.extension.all.webtoons",
+    "version": "1.6.5",
+    "warning": 1,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-all.webtoons-v1.6.5.apk",
+    "sha256": "a7f485d2911d5d829c7795ff4e8096a89bac4eca2c5cf3664703670eb35a5215",
+    "size": 76687
+  }
+]

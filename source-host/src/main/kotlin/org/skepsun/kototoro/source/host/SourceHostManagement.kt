@@ -73,7 +73,13 @@ internal class SourceHostManagement(
                 it.metadata.packageName in seededPackages, it.metadata.displayName, it.metadata.versionName,
                 it.sources.map { source -> source.displayName }, it.sources.map { source -> source.source.locale }.distinct(),
                 it.metadata.isNsfw, it.sources.map { source -> source.source.name })
-        } + state.jars.mapNotNull { jar ->
+        } + initial.jars.filterNot { seed -> state.jars.any { it.identity.packageName == seed.identity.packageName } }
+            .mapNotNull { jar ->
+                loadFailures[jar.identity.packageName]?.let { reason ->
+                    HostInstalled(jar.identity.packageName, jar.identity.versionCode, jar.identity.sha256,
+                        "UNAVAILABLE", bundled = true, displayName = jar.identity.packageName, loadFailure = reason)
+                }
+            } + state.jars.mapNotNull { jar ->
             loadFailures[jar.identity.packageName]?.let { reason ->
                 HostInstalled(jar.identity.packageName, jar.identity.versionCode, jar.identity.sha256,
                     "UNAVAILABLE", displayName = jar.identity.packageName, loadFailure = reason)
