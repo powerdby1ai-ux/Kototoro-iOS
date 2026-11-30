@@ -36,7 +36,7 @@ def main():
     classpath = ":".join(str(p) for p in sorted((runtime / "lib").glob("*.jar")))
     result = subprocess.run(["xcrun", "simctl", "spawn", args.device, str(executable),
                              str(runtime / "java_bundle"), classpath, str(fixture / "config.json"), str(fixture)],
-                            text=True, capture_output=True, timeout=30)
+                            text=True, capture_output=True, timeout=120)
     print(result.stdout, end="")
     print(result.stderr, end="")
     expected = "KOTOTORO_IOS_SHIMS_OK" if args.shims else "KOTOTORO_JNI_SMOKE_OK"

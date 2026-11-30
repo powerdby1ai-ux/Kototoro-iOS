@@ -10,12 +10,17 @@ final class ProductFlowTests: XCTestCase {
         let adult = app.switches["settings.showAdult"]
         XCTAssertTrue(english.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(adult.exists)
+        func expectAdultValue(_ value: String) {
+            let changed = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", value), object: adult)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+        }
         if adult.value as? String == "1" { adult.tap() }
-        XCTAssertEqual(adult.value as? String, "0")
+        expectAdultValue("0")
         adult.tap()
-        XCTAssertEqual(adult.value as? String, "1")
+        expectAdultValue("1")
         adult.tap()
-        XCTAssertEqual(adult.value as? String, "0")
+        expectAdultValue("0")
         XCTAssertTrue(app.descendants(matching: .any)["settings.appearance"].exists)
     }
 

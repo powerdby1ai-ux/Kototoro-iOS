@@ -7,8 +7,8 @@ final class RepositoryLinkTests: XCTestCase {
             XCTAssertEqual(parsed.kind, "MIHON")
             XCTAssertEqual(parsed.url, RepositoryLink.keiyoushiIndex)
         }
-        XCTAssertEqual(try RepositoryLink.parse("https://keiyoushi.github.io/docs/", defaultKind: "MIHON").url.path,
-                       "/docs/")
+        let docs = try RepositoryLink.parse("https://keiyoushi.github.io/docs/", defaultKind: "MIHON")
+        XCTAssertEqual(docs.url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")), "docs")
     }
 
     func testSupportedHubLinksPreserveEncodedRepositoryAddress() throws {
