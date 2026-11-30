@@ -14,6 +14,30 @@ class SourceHostSessionTest {
     @TempDir lateinit var directory: Path
 
     @Test
+    fun `broken bundled source is reported while other bundled sources remain available`() = runBlocking {
+        val fixture = RuntimeJarFixture(directory)
+        val good = fixture.sourceJar()
+        val bad = fixture.jars.sourceJar(name = "Bad", packageName = "fixture.bad",
+            metadata = JarFixture.manifest("fixture.bad", ".Missing"))
+        val loader = fixture.jars.compatibilityLoader()
+        val config = SourceHostConfig("fixture", listOf(bad, good).map { jar ->
+            SourceHostJar(jar.toString(), fixture.jars.identity(jar))
+        })
+        val session = SourceHostSession.open(config, directory, object : SourceHostPlatform {
+            override fun initialize(): ClassLoader = loader
+            override fun close() = loader.close()
+        })
+        try {
+            val installed = SourceProtocolJson.decodeFromString<HostManagementResult>(session.exchange(
+                SourceProtocolJson.encodeToString(HostManagementRequest(1, "list")))).installed
+            assertEquals("CONSTRUCTION_FAILED", installed.single { it.packageName == "fixture.bad" }.loadFailure)
+            assertTrue(installed.single { it.packageName == "fixture.extension" }.sourceIds.isNotEmpty())
+            val sources = SourceProtocolClient(SourceTransport { session.exchange(it) }) { "probe" }.getSources()
+            assertEquals(1, sources.size)
+        } finally { session.close() }
+    }
+
+    @Test
     fun `managed installs verify identity preserve previous install on failure and reopen`() = runBlocking {
         val fixture = RuntimeJarFixture(directory)
         val source = fixture.sourceJar()

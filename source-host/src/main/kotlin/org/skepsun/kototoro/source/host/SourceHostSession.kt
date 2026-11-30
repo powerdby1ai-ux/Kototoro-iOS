@@ -82,6 +82,10 @@ class SourceHostSession private constructor(
                     if (installed.jars.any { it.identity.packageName == jar.identity.packageName }) continue
                     try {
                         registry.load(configurationDirectory.resolve(jar.path).normalize(), jar.identity)
+                    } catch (error: SourceJarException) {
+                        if (error.failure in setOf(SourceJarFailure.HASH_MISMATCH,
+                                SourceJarFailure.PACKAGE_MISMATCH, SourceJarFailure.VERSION_MISMATCH)) throw error
+                        loadFailures[jar.identity.packageName] = error.failure.name
                     } catch (error: Exception) {
                         loadFailures[jar.identity.packageName] = "LOAD_FAILED"
                     } catch (error: LinkageError) {
