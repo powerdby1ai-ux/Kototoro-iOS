@@ -23,10 +23,12 @@ class Host:
         config = json.loads((PROFILE / "sources/config.json").read_text())
         for item in config["jars"] + config.get("plugins", []):
             item["path"] = str(PROFILE / "sources" / item["path"])
+            if not Path(item["path"]).is_file():
+                raise RuntimeError("Staged extension JAR is missing: " + item["path"])
         (data / "config.json").write_text(json.dumps(config))
         java = Path(os.environ.get("KOTOTORO_JVM_BOOT_JDK") or subprocess.check_output(
             ["/usr/libexec/java_home", "-v", "24"], text=True).strip()) / "bin/java"
-        classpath = ":".join(str(p) for p in sorted((PROFILE / "lib").glob("*.jar")))
+        classpath = os.pathsep.join(str(p) for p in sorted((PROFILE / "lib").glob("*.jar")))
         self.process = subprocess.Popen(
             [java, "-Duser.home=" + str(data), "-Dkototoro.source.diagnostics=stderr", *os.environ.get("KOTOTORO_PROBE_JVM_OPTIONS", "").split(),
              "-cp", classpath, "org.skepsun.kototoro.source.host.SourceHostCliKt", "serve", data / "config.json"],
@@ -107,7 +109,8 @@ def main():
             for row in expected:
                 package = by_package.get(row['package'])
                 if not package or not package['bundled'] or package.get('loadFailure') or not package['sourceIds']:
-                    raise RuntimeError('Recommended source unavailable: ' + row['name'])
+                    raise RuntimeError('Recommended source unavailable: ' + row['name'] +
+                                       '; host record=' + json.dumps(package, sort_keys=True))
                 if 'en' not in package['languages']:
                     raise RuntimeError('Recommended source lacks English: ' + row['name'])
             print('RECOMMENDED OK', 'packages=' + str(len(expected)), flush=True)

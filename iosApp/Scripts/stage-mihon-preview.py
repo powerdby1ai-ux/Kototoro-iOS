@@ -121,7 +121,8 @@ def main():
         ["/usr/libexec/java_home", "-v", "24"], text=True).strip()
     conversion = [":dex-convert:convertApk", "-PconvertPairs=" + "|".join(pairs)] if pairs else []
     output = subprocess.run(
-        [ROOT / "gradlew", ":mihon-ios-compat:stagePreview", *conversion, "--console=plain",
+        [ROOT / "gradlew", ":mihon-ios-compat:stagePreview", ":mihon-ios-compat:stageIosHost",
+         *conversion, "--console=plain",
          "-PwithMihonIosCompat", "-PmihonIosCompatibilityDirectory=" + str(compatibility), "--no-daemon"],
         cwd=ROOT, env=env, check=True, text=True, stdout=subprocess.PIPE).stdout
     converted = [json.loads(line.split(" ", 1)[1]) for line in output.splitlines() if line.startswith("CONVERTED ")]
@@ -154,6 +155,9 @@ def main():
     for base, item in mobile.items():
         if not base.startswith(OURS):
             shutil.copy2(item, lib / ("20-" + item.name))
+    # Match the project-owned host and adapter jars that the Xcode resource phase overlays in the final app.
+    for item in sorted((ROOT / "mihon-ios-compat/build/ios-host").glob("*.jar")):
+        shutil.copy2(item, lib / item.name)
 
     jars, plugins = [], []
     for (name, _, _), info in zip(artifacts, converted):

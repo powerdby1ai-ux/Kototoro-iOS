@@ -36,13 +36,13 @@
     "size": 75675
   },
   {
-    "name": "MangaDex",
-    "package": "eu.kanade.tachiyomi.extension.all.mangadex",
-    "version": "1.6.5",
+    "name": "AllManga",
+    "package": "eu.kanade.tachiyomi.extension.en.allanime",
+    "version": "1.6.32",
     "warning": 2,
-    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-all.mangadex-v1.6.5.apk",
-    "sha256": "6e7c90200dbfe6cb74967a4b1ecc769fe5011a2c2587d43da8f14cf1b7ab9d69",
-    "size": 103734
+    "url": "https://github.com/keiyoushi/extensions/releases/download/0793b1b/tachiyomi-en.allanime-v1.6.32.apk",
+    "sha256": "33a6bbced5f34d7f455624ed20914894f32951f820808ce83304a2e41b39423d",
+    "size": 108687
   },
   {
     "name": "Atsumaru",

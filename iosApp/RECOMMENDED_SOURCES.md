@@ -11,7 +11,7 @@ JVM runtime. No Android installation, JIT, PC, or personal server is needed afte
 | Flame Comics | English manhwa translations | Safe |
 | Arena Scans | Less common English manhwa titles | Mixed |
 | Weeb Central | English manga | Mixed |
-| MangaDex | English scanlations and independent manga | Mixed |
+| AllManga | English manga and manhwa | Mixed |
 | Atsumaru | English manga | Mixed |
 | Kagane | English manga | Mixed |
 | MangaDot | English manga | Mixed |
@@ -22,6 +22,7 @@ This selection combines the official services with frequently recommended manga 
 Community references: [recent manhwa source discussion](https://www.reddit.com/r/Manhua/comments/1wu0hfk/mihon_extension_list_updated/),
 [manga extension discussion](https://www.reddit.com/r/mangapiracy/comments/1xad88p/best_single_mihon_extension_for_just_manga/),
 [scanlator discussion](https://www.reddit.com/r/mangapiracy/comments/1vgr80b/which_scanlator_is_good/).
+MangaDex 1.6.5 was excluded because its converted bytecode fails verification in the iOS JVM.
 Comix and MangaFire were excluded because of [recent stability](https://www.reddit.com/r/mangapiracy/comments/1x8j922/im_done_with_comix/)
 [reports](https://www.reddit.com/r/mangapiracy/comments/1v4at3o/regarding_mangafire_and_mangaplus_extensions/).
 

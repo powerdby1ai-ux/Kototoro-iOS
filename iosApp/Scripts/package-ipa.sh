@@ -42,23 +42,38 @@ if [[ -n "$runtime" ]]; then
         echo "$runtime/libkototoro-jvm.a is not an iOS device (iphoneos) runtime." >&2
         exit 1
     fi
-    # Release runtime: the staged profile's VM, modules and libraries, but none of its bundled sample extensions
-    # or preview label; users install extensions from repositories or files.
+    # Release runtime: only explicitly approved recommendations may be bundled. Other profiles retain the
+    # existing runtime-only behavior, so preview samples cannot enter a release by accident.
     release_runtime="$root/iosApp/build/jvm-device-release"
     rm -rf "$release_runtime"
     mkdir -p "$release_runtime/sources"
     for item in java_bundle lib include libkototoro-jvm.a runtime-origin.json; do
         cp -cR "$runtime/$item" "$release_runtime/$item"
     done
-    python3 - "$runtime/sources/config.json" "$release_runtime/sources/config.json" <<'PY'
-import json, sys
-config = json.load(open(sys.argv[1]))
+    python3 - "$runtime/sources" "$release_runtime/sources" "$root/iosApp/Scripts/recommended-extensions.json" <<'PY'
+import hashlib, json, os, pathlib, shutil, sys
+source, target, manifest_path = map(pathlib.Path, sys.argv[1:])
+config = json.loads((source / "config.json").read_text())
 platform_class = config.get("platformClass")
 if platform_class != "org.skepsun.kototoro.ios.compat.MihonIosPlatform":
     sys.exit(f"ERROR: Cannot package Release IPA with fixture platformClass '{platform_class}'. Must use 'org.skepsun.kototoro.ios.compat.MihonIosPlatform'.")
-config["jars"] = []
-config["plugins"] = []
-json.dump(config, open(sys.argv[2], "w"), indent=2)
+if os.environ.get("KOTOTORO_BUNDLE_RECOMMENDED") == "1":
+    expected = {row["package"] for row in json.loads(manifest_path.read_text())}
+    jars = config.get("jars", [])
+    if len(expected) != 10 or len(jars) != 10 or {jar["identity"]["packageName"] for jar in jars} != expected or config.get("plugins"):
+        sys.exit("ERROR: Release runtime does not contain exactly the ten approved extensions")
+    for jar in jars:
+        name = jar["path"]
+        if pathlib.Path(name).name != name:
+            sys.exit("ERROR: Extension JAR path must be a filename")
+        item = source / name
+        if hashlib.sha256(item.read_bytes()).hexdigest() != jar["identity"]["sha256"]:
+            sys.exit("ERROR: Extension JAR checksum mismatch: " + name)
+        shutil.copy2(item, target / name)
+else:
+    config["jars"] = []
+    config["plugins"] = []
+(target / "config.json").write_text(json.dumps(config, indent=2))
 PY
     variant=ios-jvm
     derived=iosApp/build/ReleaseIPA-JVM
@@ -87,9 +102,9 @@ if [[ -n "$runtime" ]]; then
         echo "JVM resources are missing from the app bundle." >&2
         exit 1
     fi
-    if [[ "$(ls "$app/jvm/sources")" != "config.json" ]]; then
-        echo "Release app bundles more than the extension runtime configuration:" >&2
-        ls "$app/jvm/sources" >&2
+    if ! diff -qr "$release_runtime/sources" "$app/jvm/sources" >/dev/null; then
+        echo "Release app source files differ from the verified runtime profile:" >&2
+        diff -qr "$release_runtime/sources" "$app/jvm/sources" >&2 || true
         exit 1
     fi
 elif [[ -e "$app/jvm" ]]; then

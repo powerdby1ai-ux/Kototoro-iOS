@@ -320,6 +320,7 @@ jobs:
           MARKETING: ${{ steps.version.outputs.marketing }}
           BUILD_NUMBER: ${{ steps.version.outputs.build }}
           KOTOTORO_UPDATE_CHANNEL: ${{ inputs.channel }}
+          KOTOTORO_BUNDLE_RECOMMENDED: '1'
         run: iosApp/Scripts/package-ipa.sh --jvm "$MARKETING" "$BUILD_NUMBER"
 
       - name: Verify bundled JVM host startup
