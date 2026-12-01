@@ -149,6 +149,9 @@ jobs:
       - name: Verify ten bundled English sources on host JVM
         run: python3 iosApp/Scripts/probe-jvm-preview.py --startup-only --expect-recommended
 
+      - name: Verify bytecode of ten bundled sources
+        run: java -Xverify:all iosApp/Scripts/VerifySourceClasses.java iosApp/build/jvm-real-api
+
       - name: Select an available iOS simulator
         id: simulator
         run: |
@@ -328,6 +331,11 @@ jobs:
         run: |
           python3 iosApp/Scripts/probe-jvm-preview.py --startup-only --expect-recommended \
             --runtime "$IOS_DIR/Kototoro-Release-ios-jvm.xcarchive/Products/Applications/Kototoro.app/jvm"
+
+      - name: Verify archived source bytecode
+        if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
+        run: java -Xverify:all iosApp/Scripts/VerifySourceClasses.java \
+          "$IOS_DIR/Kototoro-Release-ios-jvm.xcarchive/Products/Applications/Kototoro.app/jvm"
 
       - name: Exercise compiled release libraries on the runner JVM
         if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}

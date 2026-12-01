@@ -36,13 +36,13 @@
     "size": 75675
   },
   {
-    "name": "AllManga",
-    "package": "eu.kanade.tachiyomi.extension.en.allanime",
-    "version": "1.6.32",
+    "name": "Toonkotsu",
+    "package": "eu.kanade.tachiyomi.extension.en.toonkotsu",
+    "version": "1.6.7",
     "warning": 2,
-    "url": "https://github.com/keiyoushi/extensions/releases/download/0793b1b/tachiyomi-en.allanime-v1.6.32.apk",
-    "sha256": "33a6bbced5f34d7f455624ed20914894f32951f820808ce83304a2e41b39423d",
-    "size": 108687
+    "url": "https://github.com/keiyoushi/extensions/releases/download/0793b1b/tachiyomi-en.toonkotsu-v1.6.7.apk",
+    "sha256": "13c4535bb6098fc30d1de56c7a30c7482b49355f0c46bf0c1f2309e34fcdc602",
+    "size": 131691
   },
   {
     "name": "Atsumaru",
@@ -54,22 +54,22 @@
     "size": 79495
   },
   {
-    "name": "Kagane",
-    "package": "eu.kanade.tachiyomi.extension.all.kagane",
-    "version": "1.6.42",
-    "warning": 2,
-    "url": "https://github.com/keiyoushi/extensions/releases/download/14e2239/tachiyomi-all.kagane-v1.6.42.apk",
-    "sha256": "a33071a8aeee4bda256cf6e51052dad2bc928f94aa92b908784127a27c3e86c7",
-    "size": 103067
+    "name": "Vortex Scans (Arven)",
+    "package": "eu.kanade.tachiyomi.extension.en.arvenscans",
+    "version": "1.6.91",
+    "warning": 1,
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-en.arvenscans-v1.6.91.apk",
+    "sha256": "97e477bbb20777a9e54c9cf11a6dad7b861e277ac13124fb5408c50d081eccaf",
+    "size": 133535
   },
   {
-    "name": "MangaDot",
-    "package": "eu.kanade.tachiyomi.extension.en.mangadotnet",
-    "version": "1.6.31",
+    "name": "Manga Ball",
+    "package": "eu.kanade.tachiyomi.extension.all.mangaball",
+    "version": "1.6.7",
     "warning": 2,
-    "url": "https://github.com/keiyoushi/extensions/releases/download/b2b8ed0/tachiyomi-en.mangadotnet-v1.6.31.apk",
-    "sha256": "46c3d6e521b824ebe4187ca99618f09f55f8c509d96464995533e69fadee5be9",
-    "size": 161051
+    "url": "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-all.mangaball-v1.6.7.apk",
+    "sha256": "9d3c344c51730b83b3b9488044839be84f932c60be04b1a84c1782ae533dafd0",
+    "size": 93783
   },
   {
     "name": "MANGA Plus by SHUEISHA",

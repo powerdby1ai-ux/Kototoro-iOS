@@ -11,8 +11,15 @@ import com.googlecode.d2j.node.DexFileNode
 import com.googlecode.d2j.node.DexMethodNode
 import com.googlecode.d2j.reader.DexFileReader
 import com.googlecode.dex2jar.ir.IrMethod
+import com.googlecode.dex2jar.ir.expr.Local
+import com.googlecode.dex2jar.ir.stmt.AssignStmt
+import com.googlecode.dex2jar.ir.stmt.Stmt
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.Type
+import org.objectweb.asm.commons.AnalyzerAdapter
+import org.objectweb.asm.commons.LocalVariablesSorter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.io.IOException
@@ -55,7 +62,7 @@ data class DexConversionReport(
 /** Converts every `classes*.dex` of an APK or DEX-only plugin jar into one class-file jar. */
 object DexJarConverter {
     /** Bump when the library or its settings change: converted artifacts are cached under this version. */
-    const val VERSION = 8
+    const val VERSION = 9
 
     private const val MAXIMUM_DEX_BYTES = 128L * 1024 * 1024
     private const val MAXIMUM_RESOURCE_BYTES = 64L * 1024 * 1024
@@ -226,7 +233,7 @@ object DexJarConverter {
                 override fun visitEnd() {
                     super.visitEnd()
                     val bytes = try {
-                        writer.toByteArray()
+                        repairObjectReceivers(writer.toByteArray(), parentsByName)
                     } catch (error: Exception) {
                         handler.handleFileException(error)
                         return
@@ -327,6 +334,21 @@ object DexJarConverter {
             T_TYPE.transform(irMethod)
             T_UNSSA.transform(irMethod)
             T_IR_2_J_REG_ASSIGN.transform(irMethod)
+            // dex2jar's slot reuse can overwrite a still-live Request.Builder with a String in extension
+            // interceptor loops. Distinct slots avoid that on ordinary methods; huge parsers keep compact slots.
+            if (irMethod.locals.size <= 1_000) {
+                val parameters = irMethod.stmts.asSequence()
+                    .filter { it.st == Stmt.ST.IDENTITY }
+                    .map { (it as AssignStmt).op1 as Local }
+                    .toSet()
+                var next = (irMethod.locals.maxOfOrNull { it.lsIndex } ?: -1) + 2
+                for (local in irMethod.locals) {
+                    if (local !in parameters) {
+                        local.lsIndex = next
+                        next += 2
+                    }
+                }
+            }
             T_TRIM_EX.transform(irMethod)
         }
 
@@ -345,7 +367,78 @@ object DexJarConverter {
     private fun internalName(descriptor: String): String =
         if (descriptor.endsWith(";")) descriptor.substring(1, descriptor.length - 1) else descriptor
 
-    /** dex2jar's frame writer: resolves common parents among the translated classes before asking the host. */
+    /** Restore concrete reference types at use sites where dex2jar's computed frames only retain Object. */
+    private fun repairObjectReceivers(bytes: ByteArray, parentsByName: Map<String, String>): ByteArray {
+        val reader = ClassReader(bytes)
+        val writer = FrameClassWriter(parentsByName)
+        reader.accept(object : ClassVisitor(Opcodes.ASM9, writer) {
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor {
+                val destination = super.visitMethod(access, name, descriptor, signature, exceptions)
+                val analyzer = AnalyzerAdapter(reader.className, access, name, descriptor, destination)
+                return object : LocalVariablesSorter(Opcodes.ASM9, access, descriptor, analyzer) {
+                    private fun needsCast(value: Any?, type: Type): Boolean =
+                        value == "java/lang/Object" && type.sort in setOf(Type.OBJECT, Type.ARRAY) &&
+                            type.internalName != "java/lang/Object"
+
+                    override fun visitMethodInsn(opcode: Int, owner: String, methodName: String, methodDescriptor: String, isInterface: Boolean) {
+                        val arguments = Type.getArgumentTypes(methodDescriptor)
+                        val stack = analyzer.stack
+                        if (stack != null) {
+                            val start = stack.size - arguments.sumOf { it.size }
+                            var offset = start
+                            val castArguments = arguments.map { type ->
+                                needsCast(stack.getOrNull(offset), type).also { offset += type.size }
+                            }
+                            val castReceiver = opcode != Opcodes.INVOKESTATIC && methodName != "<init>" &&
+                                needsCast(stack.getOrNull(start - 1), Type.getObjectType(owner))
+                            if (castReceiver || castArguments.any { it }) {
+                                val saved = arguments.map(::newLocal)
+                                for (index in arguments.indices.reversed()) super.visitVarInsn(arguments[index].getOpcode(Opcodes.ISTORE), saved[index])
+                                if (castReceiver) super.visitTypeInsn(Opcodes.CHECKCAST, owner)
+                                for (index in arguments.indices) {
+                                    super.visitVarInsn(arguments[index].getOpcode(Opcodes.ILOAD), saved[index])
+                                    if (castArguments[index]) super.visitTypeInsn(Opcodes.CHECKCAST, arguments[index].internalName)
+                                }
+                            }
+                        }
+                        super.visitMethodInsn(opcode, owner, methodName, methodDescriptor, isInterface)
+                    }
+
+                    override fun visitFieldInsn(opcode: Int, owner: String, fieldName: String, fieldDescriptor: String) {
+                        val stack = analyzer.stack
+                        if (stack != null) {
+                            val type = Type.getType(fieldDescriptor)
+                            val castValue = (opcode == Opcodes.PUTFIELD || opcode == Opcodes.PUTSTATIC) &&
+                                needsCast(stack.lastOrNull(), type)
+                            val castReceiver = (opcode == Opcodes.GETFIELD || opcode == Opcodes.PUTFIELD) &&
+                                needsCast(stack.getOrNull(stack.size - 1 - if (opcode == Opcodes.PUTFIELD) type.size else 0), Type.getObjectType(owner))
+                            if (castValue && castReceiver) {
+                                val saved = newLocal(type)
+                                super.visitVarInsn(type.getOpcode(Opcodes.ISTORE), saved)
+                                super.visitTypeInsn(Opcodes.CHECKCAST, owner)
+                                super.visitVarInsn(type.getOpcode(Opcodes.ILOAD), saved)
+                                super.visitTypeInsn(Opcodes.CHECKCAST, type.internalName)
+                            } else if (castValue) super.visitTypeInsn(Opcodes.CHECKCAST, type.internalName)
+                            else if (castReceiver) super.visitTypeInsn(Opcodes.CHECKCAST, owner)
+                        }
+                        super.visitFieldInsn(opcode, owner, fieldName, fieldDescriptor)
+                    }
+
+                    override fun visitInsn(opcode: Int) {
+                        if (opcode == Opcodes.ARETURN) {
+                            val type = Type.getReturnType(descriptor)
+                            if (needsCast(analyzer.stack?.lastOrNull(), type)) {
+                                super.visitTypeInsn(Opcodes.CHECKCAST, type.internalName)
+                            }
+                        }
+                        super.visitInsn(opcode)
+                    }
+                }
+            }
+        }, ClassReader.EXPAND_FRAMES)
+        return writer.toByteArray()
+    }
+
     private class FrameClassWriter(private val parentsByName: Map<String, String>) : ClassWriter(COMPUTE_FRAMES) {
         override fun getCommonSuperClass(type1: String, type2: String): String {
             if (type1 == type2) return type1
