@@ -47,11 +47,11 @@
   {
     "name": "Atsumaru",
     "package": "eu.kanade.tachiyomi.extension.en.atsumaru",
-    "version": "1.6.28",
+    "version": "1.6.29",
     "warning": 2,
-    "url": "https://github.com/keiyoushi/extensions/releases/download/582615a/tachiyomi-en.atsumaru-v1.6.28.apk",
-    "sha256": "a64bef1a441c591b8186056ec0d2e44f9eb33b8e247507a44ce154deedd248d7",
-    "size": 79495
+    "url": "https://github.com/keiyoushi/extensions/releases/download/c5803ad/tachiyomi-en.atsumaru-v1.6.29.apk",
+    "sha256": "ac7696be313e6c692f60dfccf3d93e6d5b7cb6d4cb56c092e87992b961f4de9c",
+    "size": 79723
   },
   {
     "name": "Vortex Scans (Arven)",
