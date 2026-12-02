@@ -62,7 +62,7 @@ data class DexConversionReport(
 /** Converts every `classes*.dex` of an APK or DEX-only plugin jar into one class-file jar. */
 object DexJarConverter {
     /** Bump when the library or its settings change: converted artifacts are cached under this version. */
-    const val VERSION = 9
+    const val VERSION = 10
 
     private const val MAXIMUM_DEX_BYTES = 128L * 1024 * 1024
     private const val MAXIMUM_RESOURCE_BYTES = 64L * 1024 * 1024
@@ -393,10 +393,12 @@ object DexJarConverter {
                                 needsCast(stack.getOrNull(start - 1), Type.getObjectType(owner))
                             if (castReceiver || castArguments.any { it }) {
                                 val saved = arguments.map(::newLocal)
-                                for (index in arguments.indices.reversed()) super.visitVarInsn(arguments[index].getOpcode(Opcodes.ISTORE), saved[index])
+                                // newLocal returns a final slot. Sending it through the sorter again can alias
+                                // an existing source local that is first seen later in the method.
+                                for (index in arguments.indices.reversed()) analyzer.visitVarInsn(arguments[index].getOpcode(Opcodes.ISTORE), saved[index])
                                 if (castReceiver) super.visitTypeInsn(Opcodes.CHECKCAST, owner)
                                 for (index in arguments.indices) {
-                                    super.visitVarInsn(arguments[index].getOpcode(Opcodes.ILOAD), saved[index])
+                                    analyzer.visitVarInsn(arguments[index].getOpcode(Opcodes.ILOAD), saved[index])
                                     if (castArguments[index]) super.visitTypeInsn(Opcodes.CHECKCAST, arguments[index].internalName)
                                 }
                             }
@@ -414,9 +416,9 @@ object DexJarConverter {
                                 needsCast(stack.getOrNull(stack.size - 1 - if (opcode == Opcodes.PUTFIELD) type.size else 0), Type.getObjectType(owner))
                             if (castValue && castReceiver) {
                                 val saved = newLocal(type)
-                                super.visitVarInsn(type.getOpcode(Opcodes.ISTORE), saved)
+                                analyzer.visitVarInsn(type.getOpcode(Opcodes.ISTORE), saved)
                                 super.visitTypeInsn(Opcodes.CHECKCAST, owner)
-                                super.visitVarInsn(type.getOpcode(Opcodes.ILOAD), saved)
+                                analyzer.visitVarInsn(type.getOpcode(Opcodes.ILOAD), saved)
                                 super.visitTypeInsn(Opcodes.CHECKCAST, type.internalName)
                             } else if (castValue) super.visitTypeInsn(Opcodes.CHECKCAST, type.internalName)
                             else if (castReceiver) super.visitTypeInsn(Opcodes.CHECKCAST, owner)

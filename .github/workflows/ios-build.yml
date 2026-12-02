@@ -334,8 +334,9 @@ jobs:
 
       - name: Verify archived source bytecode
         if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
-        run: java -Xverify:all iosApp/Scripts/VerifySourceClasses.java \
-          "$IOS_DIR/Kototoro-Release-ios-jvm.xcarchive/Products/Applications/Kototoro.app/jvm"
+        run: |
+          java -Xverify:all iosApp/Scripts/VerifySourceClasses.java \
+            "$IOS_DIR/Kototoro-Release-ios-jvm.xcarchive/Products/Applications/Kototoro.app/jvm"
 
       - name: Exercise compiled release libraries on the runner JVM
         if: ${{ !cancelled() && steps.stage-runtime.outcome == 'success' }}
